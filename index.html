@@ -191,7 +191,9 @@
     </form>
   </dialog>
 
-  <script src="config.js"></script>
-  <script type="module" src="app.js"></script>
+  <!-- Versioned URLs prevent an older PWA or browser cache from reusing the
+       placeholder configuration after config.js is updated on GitHub Pages. -->
+  <script src="config.js?v=20261210-2"></script>
+  <script type="module" src="app.js?v=20261210-2"></script>
 </body>
 </html>

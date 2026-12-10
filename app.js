@@ -1,8 +1,33 @@
 const $ = (id) => document.getElementById(id);
 const corners = ["LF", "RF", "LR", "RR"];
-const config = window.MORRIS_CONFIG || {};
-const configured = /^https:\/\/.+\.supabase\.co\/?$/.test(config.SUPABASE_URL || "") &&
-  typeof config.SUPABASE_ANON_KEY === "string" && config.SUPABASE_ANON_KEY.length > 20;
+const rawConfig = window.MORRIS_CONFIG || {};
+const config = {
+  SUPABASE_URL: String(rawConfig.SUPABASE_URL || "").trim().replace(/\/+$/, ""),
+  // Accept either name so a current Supabase publishable key can be used without
+  // forcing older Morris Racing installations to rename their existing setting.
+  SUPABASE_ANON_KEY: String(rawConfig.SUPABASE_ANON_KEY || rawConfig.SUPABASE_PUBLISHABLE_KEY || "").trim()
+};
+
+function getConfigIssue() {
+  if (!window.MORRIS_CONFIG) return "config.js did not load.";
+  if (!config.SUPABASE_URL || /PASTE_|YOUR[-_ ]?PROJECT|YOUR[-_ ]?SUPABASE/i.test(config.SUPABASE_URL)) {
+    return "The Supabase Project URL is still missing.";
+  }
+  try {
+    const url = new URL(config.SUPABASE_URL);
+    if (url.protocol !== "https:" || !url.hostname) return "The Supabase Project URL must be a complete https:// address.";
+  } catch {
+    return "The Supabase Project URL is not a valid URL.";
+  }
+  if (!config.SUPABASE_ANON_KEY || /PASTE_|YOUR[-_ ]?(ANON|SUPABASE|PUBLISHABLE)/i.test(config.SUPABASE_ANON_KEY)) {
+    return "The Supabase publishable key is still missing.";
+  }
+  if (config.SUPABASE_ANON_KEY.length <= 20) return "The Supabase publishable key is incomplete.";
+  return "";
+}
+
+const configIssue = getConfigIssue();
+const configured = !configIssue;
 const SESSION_KEY = "morris-racing-auth-session";
 
 function createCloudClient(baseUrl, anonKey) {
@@ -555,8 +580,18 @@ function bindEvents() {
 async function init() {
   buildCornerFields();
   bindEvents();
+  // Force the browser to check for the current worker before reading cached app
+  // assets. The worker deliberately never caches config.js.
+  if ("serviceWorker" in navigator) {
+    try {
+      const registration = await navigator.serviceWorker.register("service-worker.js?v=20261210-2");
+      await registration.update();
+    } catch { /* The website still works without offline support. */ }
+  }
   if (!configured) {
-    $("configWarning").classList.remove("hidden");
+    const warning = $("configWarning");
+    warning.textContent = `Cloud storage is not connected: ${configIssue}`;
+    warning.classList.remove("hidden");
     document.querySelectorAll("#authView form button[type=submit]").forEach(b => b.disabled = true);
     showAuth();
     return;
@@ -571,7 +606,6 @@ async function init() {
       toast(result.error ? result.error.message : "Password updated.", result.error ? "error" : "success");
     }
   }
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("service-worker.js").catch(() => {});
 }
 
 init();
