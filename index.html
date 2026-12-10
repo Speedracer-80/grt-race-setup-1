@@ -2,216 +2,196 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b0d12">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#6d28d9">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="GRT Setup">
-  <meta name="description" content="Fast dirt late model race setup and scale sheet for race night.">
+  <meta name="apple-mobile-web-app-title" content="Morris Racing">
+  <title>Morris Racing</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="styles.css">
-  <title>GRT Race Setup</title>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to setup</a>
-  <header class="topbar">
-    <div class="brand" aria-label="GRT Race Setup">
-      <span class="brand-mark" aria-hidden="true">GRT</span>
-      <span><strong>Race Setup</strong><small>Fast race-night sheet</small></span>
-    </div>
-    <div class="top-actions">
-      <span id="saveStatus" class="save-status" role="status"><span class="status-dot"></span>Ready</span>
-      <button class="btn btn-primary" id="saveBtn" type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h12l2 2v16H5V3Zm3 0v6h8V3M8 21v-8h8v8"/></svg>
-        Save setup
-      </button>
-    </div>
-  </header>
-
-  <nav class="page-tabs" aria-label="Setup sections">
-    <button class="tab active" data-page="quick" type="button"><span aria-hidden="true">⚡</span> Quick</button>
-    <button class="tab" data-page="details" type="button"><span aria-hidden="true">🔧</span> Details</button>
-    <button class="tab" data-page="notes" type="button"><span aria-hidden="true">📝</span> Notes</button>
-    <button class="tab" data-page="saved" type="button"><span aria-hidden="true">💾</span> Saved <span id="savedCount" class="count">0</span></button>
-  </nav>
-
-  <main id="main">
-    <form id="setupForm" autocomplete="off">
-      <section class="page active" data-page-panel="quick" aria-labelledby="quickTitle">
-        <div class="hero-row">
-          <div>
-            <p class="eyebrow">RACE NIGHT MODE</p>
-            <h1 id="quickTitle">Get the setup in. Get back to racing.</h1>
-            <p class="subhead">Only the fields you need most. Everything saves automatically on this device.</p>
-          </div>
-          <div class="hero-actions">
-            <button class="btn btn-ghost" id="newBtn" type="button">New blank</button>
-            <button class="btn btn-ghost" id="copyLastBtn" type="button">Use last setup</button>
-          </div>
-        </div>
-
-        <section class="card setup-header" aria-labelledby="raceInfoTitle">
-          <div class="section-title-row">
-            <div><p class="step">1</p><h2 id="raceInfoTitle">Race info</h2></div>
-            <span class="hint">Start here</span>
-          </div>
-          <div class="form-grid race-grid">
-            <label class="field field-wide"><span>Track</span><input name="track" id="track" placeholder="Track name" enterkeyhint="next"></label>
-            <label class="field"><span>Date</span><input name="date" id="date" type="date"></label>
-            <label class="field"><span>Driver</span><input name="driver" placeholder="Driver" enterkeyhint="next"></label>
-            <label class="field"><span>Car #</span><input name="carNumber" placeholder="#" enterkeyhint="next"></label>
-            <label class="field"><span>Fuel (gal)</span><input name="fuel" type="number" inputmode="decimal" min="0" step="0.25" placeholder="0.0"></label>
-            <label class="field"><span>Gear</span><input name="gear" inputmode="decimal" placeholder="6.20"></label>
-          </div>
-          <div class="choice-row">
-            <fieldset class="choice-group">
-              <legend>Session</legend>
-              <div class="segments" data-choice="session">
-                <button type="button" data-value="Practice">Practice</button>
-                <button type="button" data-value="Heat">Heat</button>
-                <button type="button" data-value="Feature">Feature</button>
-              </div>
-              <input type="hidden" name="session">
-            </fieldset>
-            <fieldset class="choice-group">
-              <legend>Track condition</legend>
-              <div class="segments segments-wrap" data-choice="trackCondition">
-                <button type="button" data-value="Tacky">Tacky</button>
-                <button type="button" data-value="Transitioning">Transition</button>
-                <button type="button" data-value="Slick">Slick</button>
-                <button type="button" data-value="Rubbered">Rubbered</button>
-              </div>
-              <input type="hidden" name="trackCondition">
-            </fieldset>
-          </div>
-        </section>
-
-        <section class="card" aria-labelledby="cornersTitle">
-          <div class="section-title-row">
-            <div><p class="step">2</p><h2 id="cornersTitle">Four corners</h2></div>
-            <span class="hint">Weight, PSI, spring & shock</span>
-          </div>
-          <div class="corner-grid">
-            <article class="corner-card lf">
-              <h3><span>LF</span> Left front</h3>
-              <label class="field emphasis"><span>Weight <small>lb</small></span><input name="lfWeight" type="number" inputmode="decimal" min="0" step="0.1" placeholder="—"></label>
-              <div class="mini-grid">
-                <label class="field"><span>Cold PSI</span><input name="lfColdPsi" type="number" inputmode="decimal" min="0" step="0.25" placeholder="—"></label>
-                <label class="field"><span>Spring</span><input name="lfSpring" inputmode="decimal" placeholder="—"></label>
-                <label class="field full"><span>Shock / setting</span><input name="lfShock" placeholder="—"></label>
-              </div>
-            </article>
-            <article class="corner-card rf">
-              <h3><span>RF</span> Right front</h3>
-              <label class="field emphasis"><span>Weight <small>lb</small></span><input name="rfWeight" type="number" inputmode="decimal" min="0" step="0.1" placeholder="—"></label>
-              <div class="mini-grid">
-                <label class="field"><span>Cold PSI</span><input name="rfColdPsi" type="number" inputmode="decimal" min="0" step="0.25" placeholder="—"></label>
-                <label class="field"><span>Spring</span><input name="rfSpring" inputmode="decimal" placeholder="—"></label>
-                <label class="field full"><span>Shock / setting</span><input name="rfShock" placeholder="—"></label>
-              </div>
-            </article>
-            <article class="corner-card lr">
-              <h3><span>LR</span> Left rear</h3>
-              <label class="field emphasis"><span>Weight <small>lb</small></span><input name="lrWeight" type="number" inputmode="decimal" min="0" step="0.1" placeholder="—"></label>
-              <div class="mini-grid">
-                <label class="field"><span>Cold PSI</span><input name="lrColdPsi" type="number" inputmode="decimal" min="0" step="0.25" placeholder="—"></label>
-                <label class="field"><span>Spring</span><input name="lrSpring" inputmode="decimal" placeholder="—"></label>
-                <label class="field full"><span>Shock / setting</span><input name="lrShock" placeholder="—"></label>
-              </div>
-            </article>
-            <article class="corner-card rr">
-              <h3><span>RR</span> Right rear</h3>
-              <label class="field emphasis"><span>Weight <small>lb</small></span><input name="rrWeight" type="number" inputmode="decimal" min="0" step="0.1" placeholder="—"></label>
-              <div class="mini-grid">
-                <label class="field"><span>Cold PSI</span><input name="rrColdPsi" type="number" inputmode="decimal" min="0" step="0.25" placeholder="—"></label>
-                <label class="field"><span>Spring</span><input name="rrSpring" inputmode="decimal" placeholder="—"></label>
-                <label class="field full"><span>Shock / setting</span><input name="rrShock" placeholder="—"></label>
-              </div>
-            </article>
-          </div>
-        </section>
-
-        <section class="balance-strip" aria-labelledby="balanceTitle">
-          <div class="balance-heading"><p class="step">3</p><h2 id="balanceTitle">Live balance</h2></div>
-          <div class="metric"><span>Total</span><strong id="totalWeight">—</strong><small>lb</small></div>
-          <div class="metric accent"><span>Cross</span><strong id="crossPercent">—</strong><small>%</small></div>
-          <div class="metric"><span>Left</span><strong id="leftPercent">—</strong><small>%</small></div>
-          <div class="metric"><span>Rear</span><strong id="rearPercent">—</strong><small>%</small></div>
-        </section>
-
-        <section class="card" aria-labelledby="quickNotesTitle">
-          <div class="section-title-row">
-            <div><p class="step">4</p><h2 id="quickNotesTitle">What changed?</h2></div>
-            <span class="hint">Short notes work best</span>
-          </div>
-          <div class="form-grid notes-grid">
-            <label class="field"><span>Handling</span><select name="handling"><option value="">Choose…</option><option>Tight in</option><option>Loose in</option><option>Tight center</option><option>Loose center</option><option>Tight off</option><option>Loose off</option><option>Good / neutral</option></select></label>
-            <label class="field field-wide"><span>Change made</span><input name="changeMade" placeholder="Example: +1 turn LR"></label>
-            <label class="field"><span>Result</span><select name="result"><option value="">Choose…</option><option>Better</option><option>No change</option><option>Worse</option></select></label>
-          </div>
-          <label class="field"><span>Quick note</span><textarea name="quickNote" rows="2" placeholder="Anything the driver or crew needs to remember"></textarea></label>
-        </section>
-
-        <div class="finish-bar">
-          <div><strong id="finishTitle">Ready to save</strong><span id="finishSummary">Add a track name so this setup is easy to find.</span></div>
-          <button class="btn btn-primary btn-large" type="button" id="finishSaveBtn">Save race setup</button>
-        </div>
-      </section>
-
-      <section class="page" data-page-panel="details" aria-labelledby="detailsTitle">
-        <div class="page-heading"><div><p class="eyebrow">OPTIONAL</p><h1 id="detailsTitle">Detailed setup</h1><p class="subhead">Fill this out only when you need it. Quick-entry values stay in place.</p></div></div>
-        <section class="card">
-          <div class="section-title-row"><div><p class="step">A</p><h2>Tires & ride height</h2></div><span class="hint" id="staggerSummary">Stagger calculates live</span></div>
-          <div class="detail-table-wrap"><table class="detail-table"><thead><tr><th>Corner</th><th>Hot PSI</th><th>Circumference</th><th>Ride height</th><th>Camber</th><th>Compound</th></tr></thead><tbody>
-            <tr><th>LF</th><td><input aria-label="LF hot PSI" name="lfHotPsi" type="number" inputmode="decimal" step="0.25"></td><td><input aria-label="LF circumference" name="lfCircumference" type="number" inputmode="decimal" step="0.125"></td><td><input aria-label="LF ride height" name="lfRideHeight" inputmode="decimal"></td><td><input aria-label="LF camber" name="lfCamber" inputmode="decimal"></td><td><input aria-label="LF compound" name="lfCompound"></td></tr>
-            <tr><th>RF</th><td><input aria-label="RF hot PSI" name="rfHotPsi" type="number" inputmode="decimal" step="0.25"></td><td><input aria-label="RF circumference" name="rfCircumference" type="number" inputmode="decimal" step="0.125"></td><td><input aria-label="RF ride height" name="rfRideHeight" inputmode="decimal"></td><td><input aria-label="RF camber" name="rfCamber" inputmode="decimal"></td><td><input aria-label="RF compound" name="rfCompound"></td></tr>
-            <tr><th>LR</th><td><input aria-label="LR hot PSI" name="lrHotPsi" type="number" inputmode="decimal" step="0.25"></td><td><input aria-label="LR circumference" name="lrCircumference" type="number" inputmode="decimal" step="0.125"></td><td><input aria-label="LR ride height" name="lrRideHeight" inputmode="decimal"></td><td><input aria-label="LR camber" name="lrCamber" inputmode="decimal"></td><td><input aria-label="LR compound" name="lrCompound"></td></tr>
-            <tr><th>RR</th><td><input aria-label="RR hot PSI" name="rrHotPsi" type="number" inputmode="decimal" step="0.25"></td><td><input aria-label="RR circumference" name="rrCircumference" type="number" inputmode="decimal" step="0.125"></td><td><input aria-label="RR ride height" name="rrRideHeight" inputmode="decimal"></td><td><input aria-label="RR camber" name="rrCamber" inputmode="decimal"></td><td><input aria-label="RR compound" name="rrCompound"></td></tr>
-          </tbody></table></div>
-          <div class="inline-metrics"><span>Front stagger <strong id="frontStagger">—</strong> in</span><span>Rear stagger <strong id="rearStagger">—</strong> in</span></div>
-        </section>
-        <section class="card">
-          <div class="section-title-row"><div><p class="step">B</p><h2>Shocks & coilovers</h2></div></div>
-          <div class="detail-table-wrap"><table class="detail-table"><thead><tr><th>Corner</th><th>Compression</th><th>Rebound</th><th>Preload / turns</th><th>Travel / notes</th></tr></thead><tbody>
-            <tr><th>LF</th><td><input aria-label="LF compression" name="lfCompression"></td><td><input aria-label="LF rebound" name="lfRebound"></td><td><input aria-label="LF preload" name="lfPreload"></td><td><input aria-label="LF travel notes" name="lfTravel"></td></tr>
-            <tr><th>RF</th><td><input aria-label="RF compression" name="rfCompression"></td><td><input aria-label="RF rebound" name="rfRebound"></td><td><input aria-label="RF preload" name="rfPreload"></td><td><input aria-label="RF travel notes" name="rfTravel"></td></tr>
-            <tr><th>LR</th><td><input aria-label="LR compression" name="lrCompression"></td><td><input aria-label="LR rebound" name="lrRebound"></td><td><input aria-label="LR preload" name="lrPreload"></td><td><input aria-label="LR travel notes" name="lrTravel"></td></tr>
-            <tr><th>RR</th><td><input aria-label="RR compression" name="rrCompression"></td><td><input aria-label="RR rebound" name="rrRebound"></td><td><input aria-label="RR preload" name="rrPreload"></td><td><input aria-label="RR travel notes" name="rrTravel"></td></tr>
-          </tbody></table></div>
-        </section>
-        <section class="card">
-          <div class="section-title-row"><div><p class="step">C</p><h2>Geometry & alignment</h2></div></div>
-          <div class="form-grid geometry-grid">
-            <label class="field"><span>Lead</span><input name="lead"></label><label class="field"><span>Toe</span><input name="toe"></label><label class="field"><span>LF caster</span><input name="lfCaster"></label><label class="field"><span>RF caster</span><input name="rfCaster"></label>
-            <label class="field"><span>LR bar / hole</span><input name="lrBarHole"></label><label class="field"><span>LR bar angle</span><input name="lrBarAngle"></label><label class="field"><span>RR bar / hole</span><input name="rrBarHole"></label><label class="field"><span>RR bar angle</span><input name="rrBarAngle"></label>
-            <label class="field"><span>Gear change</span><input name="gearChange"></label><label class="field field-wide"><span>Fuel / ballast notes</span><input name="fuelBallastNotes"></label>
-          </div>
-        </section>
-      </section>
-
-      <section class="page" data-page-panel="notes" aria-labelledby="notesTitle">
-        <div class="page-heading"><div><p class="eyebrow">RACE LOG</p><h1 id="notesTitle">Session notes</h1><p class="subhead">Record what the car did and what worked.</p></div><button class="btn btn-ghost" id="printBtn" type="button">Print setup</button></div>
-        <div class="session-notes-grid">
-          <section class="card session-card"><span class="session-badge practice">Practice</span><label class="field"><span>Track condition</span><input name="practiceCondition"></label><label class="field"><span>Handling: in / center / off</span><textarea name="practiceHandling" rows="3"></textarea></label><label class="field"><span>Changes & result</span><textarea name="practiceChanges" rows="3"></textarea></label></section>
-          <section class="card session-card"><span class="session-badge heat">Heat</span><label class="field"><span>Track condition</span><input name="heatCondition"></label><label class="field"><span>Handling: in / center / off</span><textarea name="heatHandling" rows="3"></textarea></label><label class="field"><span>Changes & result</span><textarea name="heatChanges" rows="3"></textarea></label></section>
-          <section class="card session-card"><span class="session-badge feature">Feature</span><label class="field"><span>Track condition</span><input name="featureCondition"></label><label class="field"><span>Handling: in / center / off</span><textarea name="featureHandling" rows="3"></textarea></label><label class="field"><span>Changes & result</span><textarea name="featureChanges" rows="3"></textarea></label></section>
-        </div>
-        <section class="card"><div class="section-title-row"><div><p class="step">→</p><h2>Next race</h2></div></div><label class="field"><span>Adjustments / reminders</span><textarea name="nextRaceNotes" rows="5" placeholder="What should we start with next time?"></textarea></label></section>
-      </section>
-    </form>
-
-    <section class="page" data-page-panel="saved" aria-labelledby="savedTitle">
-      <div class="page-heading"><div><p class="eyebrow">YOUR LIBRARY</p><h1 id="savedTitle">Saved setups</h1><p class="subhead">Stored on this device. Export a backup before clearing browser data.</p></div><div class="hero-actions"><button class="btn btn-ghost" id="importBtn" type="button">Import</button><button class="btn btn-ghost" id="exportBtn" type="button">Backup all</button><input type="file" id="importFile" accept="application/json" hidden></div></div>
-      <section class="card saved-toolbar"><label class="search-field"><span class="visually-hidden">Search saved setups</span><input id="savedSearch" type="search" placeholder="Search track, date, session…"></label><select id="savedSort" aria-label="Sort saved setups"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="track">Track A–Z</option></select></section>
-      <div id="savedList" class="saved-list"></div>
-      <div id="emptySaved" class="empty-state"><span aria-hidden="true">🏁</span><h2>No saved setups yet</h2><p>Fill out Quick Setup and tap <strong>Save race setup</strong>.</p><button class="btn btn-primary" type="button" data-go="quick">Go to Quick Setup</button></div>
-    </section>
-  </main>
-
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <dialog id="confirmDialog"><form method="dialog"><h2 id="dialogTitle">Are you sure?</h2><p id="dialogText"></p><div class="dialog-actions"><button class="btn btn-ghost" value="cancel">Cancel</button><button class="btn btn-danger" id="dialogConfirm" value="confirm">Continue</button></div></form></dialog>
-  <script src="app.js" defer></script>
+
+  <section id="authView" class="auth-shell">
+    <div class="auth-hero">
+      <div class="brand-mark">MR</div>
+      <p class="eyebrow">DIRT LATE MODEL SETUPS</p>
+      <h1>Morris Racing</h1>
+      <p>Sign in to keep every setup with your account—available from your iPad, phone, or computer.</p>
+    </div>
+
+    <div class="auth-card">
+      <div id="configWarning" class="notice warning hidden">
+        Cloud storage is not connected yet. Complete the one-time setup in <strong>README.md</strong> and <strong>config.js</strong>.
+      </div>
+
+      <div class="segmented" aria-label="Account action">
+        <button type="button" class="seg active" data-auth-tab="login">Log in</button>
+        <button type="button" class="seg" data-auth-tab="signup">Create account</button>
+      </div>
+
+      <form id="loginForm" class="stack">
+        <label>Email<input id="loginEmail" type="email" autocomplete="email" required></label>
+        <label>Password<input id="loginPassword" type="password" autocomplete="current-password" minlength="6" required></label>
+        <button class="primary wide" type="submit">Log in</button>
+        <button class="link-button" type="button" id="forgotPasswordBtn">Forgot password?</button>
+      </form>
+
+      <form id="signupForm" class="stack hidden">
+        <label>Email<input id="signupEmail" type="email" autocomplete="email" required></label>
+        <label>Password<input id="signupPassword" type="password" autocomplete="new-password" minlength="6" required></label>
+        <label>Confirm password<input id="signupConfirm" type="password" autocomplete="new-password" minlength="6" required></label>
+        <button class="primary wide" type="submit">Create account</button>
+        <p class="fine-print">Each account can only see its own setups.</p>
+      </form>
+    </div>
+  </section>
+
+  <div id="appView" class="app-shell hidden">
+    <header class="topbar">
+      <button id="menuBrand" class="brand-button" type="button" data-page="quick" aria-label="Open Quick Setup">
+        <span class="mini-mark">MR</span>
+        <span><strong>Morris Racing</strong><small id="syncStatus">Cloud ready</small></span>
+      </button>
+      <div class="top-actions">
+        <span id="userEmail" class="user-email"></span>
+        <button id="logoutBtn" class="ghost" type="button">Log out</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="quickPage" class="page active">
+        <div class="page-heading">
+          <div><p class="eyebrow">RACE-NIGHT MODE</p><h2>Quick Setup</h2></div>
+          <button id="newSetupBtn" class="ghost" type="button">+ New</button>
+        </div>
+
+        <form id="setupForm">
+          <input id="setupId" type="hidden">
+          <div class="panel setup-header-grid">
+            <label>Setup name<input id="setupName" required placeholder="Example: Feature — tacky"></label>
+            <label>Track<input id="track" placeholder="Track name"></label>
+            <label>Date<input id="setupDate" type="date"></label>
+            <label>Session<select id="session"><option>Practice</option><option>Heat</option><option>Feature</option><option>Test</option></select></label>
+            <label>Track condition<select id="trackCondition"><option value="">Choose…</option><option>Tacky</option><option>Heavy</option><option>Dry slick</option><option>Rubbered</option><option>Rough</option><option>Smooth</option></select></label>
+            <label>Gear<input id="gear" inputmode="decimal" placeholder="Example: 6.20"></label>
+          </div>
+
+          <div class="quick-grid">
+            <section class="panel accent-purple">
+              <div class="section-title"><h3>Tires</h3><span>Compound / PSI</span></div>
+              <div id="tiresQuick" class="corner-grid"></div>
+            </section>
+
+            <section class="panel accent-yellow">
+              <div class="section-title"><h3>Springs</h3><span>lb/in</span></div>
+              <div id="springsQuick" class="corner-grid"></div>
+            </section>
+
+            <section class="panel accent-orange">
+              <div class="section-title"><h3>Shocks</h3><span>Quick setting</span></div>
+              <div id="shocksQuick" class="corner-grid"></div>
+            </section>
+          </div>
+
+          <section class="panel">
+            <div class="section-title"><h3>Race notes</h3><span>What changed?</span></div>
+            <textarea id="quickNotes" rows="3" placeholder="Example: Freed entry, more drive off, RF gained 1 PSI"></textarea>
+          </section>
+
+          <div class="sticky-save">
+            <button id="saveSetupBtn" class="primary big" type="submit">Save to my account</button>
+            <button id="duplicateBtn" class="ghost hidden" type="button">Save as copy</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="detailsPage" class="page">
+        <div class="page-heading"><div><p class="eyebrow">OPTIONAL</p><h2>Setup Details</h2></div><span class="pill">Saved with Quick Setup</span></div>
+        <div class="details-grid">
+          <section class="panel">
+            <div class="section-title"><h3>Scale weights</h3><span>lb</span></div>
+            <div id="weightsGrid" class="corner-grid"></div>
+            <div class="metrics">
+              <div><span>Total</span><strong id="totalWeight">—</strong></div>
+              <div><span>Cross</span><strong id="crossPct">—</strong></div>
+              <div><span>Left</span><strong id="leftPct">—</strong></div>
+              <div><span>Rear</span><strong id="rearPct">—</strong></div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="section-title"><h3>Tire rollout</h3><span>inches</span></div>
+            <div id="rolloutGrid" class="corner-grid"></div>
+            <div class="metrics two"><div><span>Front stagger</span><strong id="frontStagger">—</strong></div><div><span>Rear stagger</span><strong id="rearStagger">—</strong></div></div>
+          </section>
+
+          <section class="panel">
+            <div class="section-title"><h3>Ride heights</h3><span>inches</span></div>
+            <div id="rideHeightGrid" class="corner-grid"></div>
+          </section>
+
+          <section class="panel">
+            <div class="section-title"><h3>Alignment</h3><span>degrees / inches</span></div>
+            <div class="field-grid">
+              <label>LF caster<input id="lfCaster" inputmode="decimal"></label><label>RF caster<input id="rfCaster" inputmode="decimal"></label>
+              <label>LF camber<input id="lfCamber" inputmode="decimal"></label><label>RF camber<input id="rfCamber" inputmode="decimal"></label>
+              <label>Front toe<input id="frontToe" inputmode="decimal"></label><label>Rear lead<input id="rearLead" inputmode="decimal"></label>
+            </div>
+          </section>
+
+          <section class="panel wide-panel">
+            <div class="section-title"><h3>Rear geometry & detailed notes</h3><span>Optional</span></div>
+            <div class="field-grid">
+              <label>Left bar<input id="leftBar" placeholder="Angle / holes"></label><label>Right bar<input id="rightBar" placeholder="Angle / holes"></label>
+              <label>J-bar<input id="jBar" placeholder="Frame / pinion"></label><label>Pull bar<input id="pullBar" placeholder="Setting"></label>
+            </div>
+            <label>Detailed notes<textarea id="detailNotes" rows="4"></textarea></label>
+          </section>
+        </div>
+      </section>
+
+      <section id="savedPage" class="page">
+        <div class="page-heading"><div><p class="eyebrow">YOUR CLOUD LIBRARY</p><h2>Saved Setups</h2></div><button id="refreshBtn" class="ghost" type="button">Refresh</button></div>
+        <div class="panel library-tools">
+          <label class="search-field">Search<input id="searchInput" type="search" placeholder="Track, setup, condition…"></label>
+          <label class="file-button">Import backup<input id="importInput" type="file" accept="application/json,.json"></label>
+          <button id="exportBtn" class="ghost" type="button">Export my setups</button>
+        </div>
+        <div id="setupList" class="setup-list"></div>
+        <div id="emptyState" class="empty hidden"><div class="brand-mark small">MR</div><h3>No setups yet</h3><p>Create your first Quick Setup and save it to your account.</p><button class="primary" type="button" data-page="quick">Create setup</button></div>
+      </section>
+
+      <section id="accountPage" class="page">
+        <div class="page-heading"><div><p class="eyebrow">ACCOUNT</p><h2>Account & Security</h2></div></div>
+        <div class="details-grid">
+          <section class="panel"><h3>Signed in as</h3><p id="accountEmail" class="account-email"></p><p class="muted">Your setups are stored in your account, not in this device's browser storage.</p><button id="sendResetBtn" class="ghost" type="button">Send password-reset email</button></section>
+          <section class="panel"><h3>Cloud safety</h3><ul class="check-list"><li>Account required</li><li>Private row-level access</li><li>Works across your devices</li><li>Manual JSON export available</li></ul></section>
+          <section class="panel danger-panel"><h3>Delete account data</h3><p class="muted">This permanently removes all setups saved to this account. It does not delete the sign-in account itself.</p><button id="deleteAllBtn" class="danger" type="button">Delete all my setups</button></section>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-btn active" type="button" data-page="quick"><span>⚡</span>Quick</button>
+      <button class="nav-btn" type="button" data-page="details"><span>🔧</span>Details</button>
+      <button class="nav-btn" type="button" data-page="saved"><span>☁️</span>Saved</button>
+      <button class="nav-btn" type="button" data-page="account"><span>👤</span>Account</button>
+    </nav>
+  </div>
+
+  <dialog id="confirmDialog">
+    <form method="dialog">
+      <h3 id="confirmTitle">Are you sure?</h3>
+      <p id="confirmMessage"></p>
+      <div class="dialog-actions"><button value="cancel" class="ghost">Cancel</button><button id="confirmActionBtn" value="confirm" class="danger">Delete</button></div>
+    </form>
+  </dialog>
+
+  <script src="config.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>

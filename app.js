@@ -1,425 +1,577 @@
-(() => {
-  'use strict';
+const $ = (id) => document.getElementById(id);
+const corners = ["LF", "RF", "LR", "RR"];
+const config = window.MORRIS_CONFIG || {};
+const configured = /^https:\/\/.+\.supabase\.co\/?$/.test(config.SUPABASE_URL || "") &&
+  typeof config.SUPABASE_ANON_KEY === "string" && config.SUPABASE_ANON_KEY.length > 20;
+const SESSION_KEY = "morris-racing-auth-session";
 
-  const DRAFT_KEY = 'grt.quick.v2.draft';
-  const SAVED_KEY = 'grt.quick.v2.setups';
-  const LEGACY_DRAFT_KEYS = ['grt-race-setup-draft', 'grtRaceSetupDraft', 'grtSetupDraft', 'grt_draft'];
-  const LEGACY_SAVED_KEYS = ['grt-race-setup-saved', 'grtRaceSetups', 'grtSavedSetups', 'savedSetups'];
-  const form = document.querySelector('#setupForm');
-  const status = document.querySelector('#saveStatus');
-  const toast = document.querySelector('#toast');
-  const dialog = document.querySelector('#confirmDialog');
-  let autosaveTimer;
-  let toastTimer;
-  let currentId = null;
+function createCloudClient(baseUrl, anonKey) {
+  const base = baseUrl.replace(/\/$/, "");
+  let recovery = false;
 
-  const $ = selector => document.querySelector(selector);
-  const $$ = selector => [...document.querySelectorAll(selector)];
-  const today = () => new Date().toISOString().slice(0, 10);
-  const uid = () => crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-  const parseNumber = value => {
-    const n = Number.parseFloat(value);
-    return Number.isFinite(n) ? n : 0;
-  };
-  const percent = (part, total) => total > 0 ? `${(part / total * 100).toFixed(1)}` : '—';
-  const escapeFilename = value => (value || 'setup').replace(/[^a-z0-9_-]+/gi, '-').replace(/^-|-$/g, '').toLowerCase();
-
-  function showToast(message) {
-    clearTimeout(toastTimer);
-    toast.textContent = message;
-    toast.classList.add('show');
-    toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+  function saveSession(session) {
+    if (!session) return localStorage.removeItem(SESSION_KEY);
+    if (!session.expires_at && session.expires_in) session.expires_at = Math.floor(Date.now() / 1000) + Number(session.expires_in);
+    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   }
 
-  function serializeForm() {
-    const data = {};
-    new FormData(form).forEach((value, key) => { data[key] = String(value); });
-    return data;
+  function readSession() {
+    try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); }
+    catch { localStorage.removeItem(SESSION_KEY); return null; }
   }
 
-  function applyData(data = {}) {
-    [...form.elements].forEach(control => {
-      if (!control.name) return;
-      control.value = data[control.name] ?? '';
+  async function request(path, { method = "GET", body, token, headers = {} } = {}) {
+    const response = await fetch(`${base}${path}`, {
+      method,
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${token || anonKey}`,
+        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...headers
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined
     });
-    $$('.segments').forEach(group => setChoice(group.dataset.choice, data[group.dataset.choice] || '', false));
-    calculate();
-    updateFinishSummary();
-  }
-
-  function setChoice(name, value, shouldSave = true) {
-    const hidden = form.elements[name];
-    if (hidden) hidden.value = value;
-    const group = document.querySelector(`[data-choice="${name}"]`);
-    if (group) {
-      group.querySelectorAll('button').forEach(button => {
-        const active = button.dataset.value === value;
-        button.classList.toggle('active', active);
-        button.setAttribute('aria-pressed', String(active));
-      });
+    const text = await response.text();
+    let payload = null;
+    if (text) { try { payload = JSON.parse(text); } catch { payload = text; } }
+    if (!response.ok) {
+      const error = new Error(payload?.msg || payload?.message || payload?.error_description || payload?.error || `Request failed (${response.status})`);
+      error.status = response.status;
+      throw error;
     }
-    if (shouldSave) scheduleAutosave();
+    return payload;
   }
 
-  function calculate() {
-    const d = serializeForm();
-    const lf = parseNumber(d.lfWeight);
-    const rf = parseNumber(d.rfWeight);
-    const lr = parseNumber(d.lrWeight);
-    const rr = parseNumber(d.rrWeight);
-    const total = lf + rf + lr + rr;
-    $('#totalWeight').textContent = total > 0 ? total.toFixed(1).replace('.0', '') : '—';
-    $('#crossPercent').textContent = percent(rf + lr, total);
-    $('#leftPercent').textContent = percent(lf + lr, total);
-    $('#rearPercent').textContent = percent(lr + rr, total);
-
-    const frontInputs = [parseNumber(d.lfCircumference), parseNumber(d.rfCircumference)];
-    const rearInputs = [parseNumber(d.lrCircumference), parseNumber(d.rrCircumference)];
-    const frontReady = frontInputs.every(Boolean);
-    const rearReady = rearInputs.every(Boolean);
-    const front = frontReady ? Math.abs(frontInputs[1] - frontInputs[0]).toFixed(2) : '—';
-    const rear = rearReady ? Math.abs(rearInputs[1] - rearInputs[0]).toFixed(2) : '—';
-    $('#frontStagger').textContent = front;
-    $('#rearStagger').textContent = rear;
-    $('#staggerSummary').textContent = frontReady || rearReady ? `Front ${front} in · Rear ${rear} in` : 'Stagger calculates live';
+  function authResult(payload) {
+    const session = payload?.access_token ? {
+      access_token: payload.access_token,
+      refresh_token: payload.refresh_token,
+      expires_in: payload.expires_in,
+      expires_at: payload.expires_at,
+      token_type: payload.token_type,
+      user: payload.user || null
+    } : null;
+    if (session) saveSession(session);
+    return { data: { session, user: payload?.user || session?.user || null }, error: null };
   }
 
-  function updateFinishSummary() {
-    const data = serializeForm();
-    const title = $('#finishTitle');
-    const summary = $('#finishSummary');
-    if (!data.track) {
-      title.textContent = 'Ready to save';
-      summary.textContent = 'Add a track name so this setup is easy to find.';
-      return;
+  async function refreshSession(session) {
+    if (!session?.refresh_token) throw new Error("Your login expired. Please log in again.");
+    const payload = await request("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: { refresh_token: session.refresh_token } });
+    return authResult(payload).data.session;
+  }
+
+  async function getValidSession() {
+    let session = readSession();
+    if (!session) return null;
+    if (!session.expires_at || Number(session.expires_at) <= Math.floor(Date.now() / 1000) + 60) session = await refreshSession(session);
+    if (!session.user) {
+      session.user = await request("/auth/v1/user", { token: session.access_token });
+      saveSession(session);
     }
-    title.textContent = data.track;
-    summary.textContent = [data.date, data.session, data.trackCondition].filter(Boolean).join(' · ') || 'Setup in progress';
+    return session;
   }
 
-  function scheduleAutosave() {
-    status.classList.add('saving');
-    status.lastChild.textContent = ' Saving…';
-    clearTimeout(autosaveTimer);
-    autosaveTimer = setTimeout(() => {
-      const draft = { version: 2, currentId, updatedAt: new Date().toISOString(), data: serializeForm() };
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-      status.classList.remove('saving');
-      status.lastChild.textContent = ' Auto-saved';
-    }, 300);
-    calculate();
-    updateFinishSummary();
-  }
-
-  function getSaved() {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
-      return Array.isArray(parsed) ? parsed : [];
-    } catch { return []; }
-  }
-
-  function setSaved(items) {
-    localStorage.setItem(SAVED_KEY, JSON.stringify(items));
-    renderSaved();
-  }
-
-  function saveSetup() {
-    const data = serializeForm();
-    if (!data.track.trim()) {
-      showToast('Add the track name before saving.');
-      form.elements.track.focus();
-      switchPage('quick');
-      return;
-    }
-    const items = getSaved();
-    const now = new Date().toISOString();
-    const index = currentId ? items.findIndex(item => item.id === currentId) : -1;
-    if (index >= 0) {
-      items[index] = { ...items[index], updatedAt: now, data };
-    } else {
-      currentId = uid();
-      items.unshift({ id: currentId, createdAt: now, updatedAt: now, data });
-    }
-    setSaved(items);
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({ version: 2, currentId, updatedAt: now, data }));
-    status.lastChild.textContent = ' Saved';
-    showToast(index >= 0 ? 'Setup updated.' : 'Race setup saved.');
-  }
-
-  function switchPage(name, updateHash = true) {
-    $$('.tab').forEach(tab => {
-      const active = tab.dataset.page === name;
-      tab.classList.toggle('active', active);
-      tab.setAttribute('aria-current', active ? 'page' : 'false');
-    });
-    $$('[data-page-panel]').forEach(page => page.classList.toggle('active', page.dataset.pagePanel === name));
-    if (updateHash) history.replaceState(null, '', name === 'quick' ? location.pathname : `#${name}`);
-    if (name === 'saved') renderSaved();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  function formatDate(value) {
-    if (!value) return 'No date';
-    const [year, month, day] = value.split('-').map(Number);
-    return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(year, month - 1, day));
-  }
-
-  function makeButton(text, className, action, id) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = className;
-    button.textContent = text;
-    button.dataset.action = action;
-    button.dataset.id = id;
-    return button;
-  }
-
-  function renderSaved() {
-    const query = $('#savedSearch').value.trim().toLowerCase();
-    const sort = $('#savedSort').value;
-    let items = getSaved();
-    $('#savedCount').textContent = items.length;
-    items = items.filter(item => {
-      const d = item.data || {};
-      return [d.track, d.date, d.driver, d.session, d.trackCondition].join(' ').toLowerCase().includes(query);
-    });
-    items.sort((a, b) => sort === 'oldest' ? a.updatedAt.localeCompare(b.updatedAt) : sort === 'track' ? (a.data.track || '').localeCompare(b.data.track || '') : b.updatedAt.localeCompare(a.updatedAt));
-
-    const list = $('#savedList');
-    list.replaceChildren();
-    $('#emptySaved').classList.toggle('show', items.length === 0);
-    items.forEach(item => {
-      const d = item.data || {};
-      const card = document.createElement('article');
-      card.className = 'saved-card';
-      const content = document.createElement('div');
-      const title = document.createElement('h2');
-      title.textContent = d.track || 'Untitled setup';
-      const meta = document.createElement('div');
-      meta.className = 'saved-meta';
-      [formatDate(d.date), d.session, d.trackCondition, d.driver && `Driver: ${d.driver}`].filter(Boolean).forEach(text => {
-        const span = document.createElement('span'); span.textContent = text; meta.append(span);
-      });
-      const weights = ['lfWeight','rfWeight','lrWeight','rrWeight'].map(key => parseNumber(d[key]));
-      const total = weights.reduce((sum, n) => sum + n, 0);
-      const stats = document.createElement('div');
-      stats.className = 'saved-stats';
-      if (total) {
-        [`${total.toFixed(0)} lb`, `${percent(weights[1] + weights[2], total)}% cross`, `${percent(weights[2] + weights[3], total)}% rear`].forEach(text => {
-          const span = document.createElement('span'); span.textContent = text; stats.append(span);
-        });
-      }
-      content.append(title, meta, stats);
-      const actions = document.createElement('div');
-      actions.className = 'saved-actions';
-      actions.append(
-        makeButton('Open', 'btn btn-primary', 'open', item.id),
-        makeButton('Copy', 'btn btn-ghost', 'copy', item.id),
-        makeButton('Delete', 'btn btn-ghost', 'delete', item.id)
-      );
-      card.append(content, actions);
-      list.append(card);
-    });
-  }
-
-  async function askConfirm(title, text, confirmLabel = 'Continue') {
-    if (!dialog.showModal) return window.confirm(`${title}\n\n${text}`);
-    $('#dialogTitle').textContent = title;
-    $('#dialogText').textContent = text;
-    $('#dialogConfirm').textContent = confirmLabel;
-    dialog.showModal();
-    return new Promise(resolve => dialog.addEventListener('close', () => resolve(dialog.returnValue === 'confirm'), { once: true }));
-  }
-
-  async function newBlank() {
-    if (hasMeaningfulData() && !await askConfirm('Start a new setup?', 'Your current draft will be cleared. Saved setups will not be changed.', 'Start new')) return;
-    currentId = null;
-    form.reset();
-    setChoice('session', '', false);
-    setChoice('trackCondition', '', false);
-    form.elements.date.value = today();
-    scheduleAutosave();
-    switchPage('quick');
-    form.elements.track.focus();
-    showToast('New blank setup ready.');
-  }
-
-  function hasMeaningfulData() {
-    const d = serializeForm();
-    return Object.entries(d).some(([key, value]) => key !== 'date' && String(value).trim());
-  }
-
-  function loadSaved(id, copy = false) {
-    const item = getSaved().find(saved => saved.id === id);
-    if (!item) return;
-    applyData(item.data);
-    currentId = copy ? null : item.id;
-    if (copy) form.elements.date.value = today();
-    scheduleAutosave();
-    switchPage('quick');
-    showToast(copy ? 'Copied as a new setup.' : 'Saved setup opened.');
-  }
-
-  async function deleteSaved(id) {
-    const item = getSaved().find(saved => saved.id === id);
-    if (!item) return;
-    if (!await askConfirm('Delete this setup?', `${item.data?.track || 'This setup'} will be removed from this device.`, 'Delete')) return;
-    setSaved(getSaved().filter(saved => saved.id !== id));
-    if (currentId === id) currentId = null;
-    showToast('Setup deleted.');
-  }
-
-  function copyLast() {
-    const latest = getSaved().sort((a,b) => b.updatedAt.localeCompare(a.updatedAt))[0];
-    if (!latest) return showToast('Save one setup first, then you can reuse it.');
-    loadSaved(latest.id, true);
-  }
-
-  function exportAll() {
-    const items = getSaved();
-    if (!items.length) return showToast('There are no saved setups to back up.');
-    const payload = { app: 'GRT Race Setup', version: 2, exportedAt: new Date().toISOString(), setups: items };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `grt-race-setup-backup-${today()}.json`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    showToast(`${items.length} setup${items.length === 1 ? '' : 's'} backed up.`);
-  }
-
-  function normalizeImported(payload) {
-    const array = Array.isArray(payload) ? payload : payload?.setups;
-    if (!Array.isArray(array)) throw new Error('No setup list found');
-    return array.map(raw => {
-      const data = raw.data && typeof raw.data === 'object' ? raw.data : raw;
-      if (!looksLikeSetup(data)) return null;
-      return {
-        id: raw.id || uid(),
-        createdAt: raw.createdAt || new Date().toISOString(),
-        updatedAt: raw.updatedAt || raw.createdAt || new Date().toISOString(),
-        data: mapLegacyData(data)
-      };
-    }).filter(Boolean);
-  }
-
-  function looksLikeSetup(data) {
-    if (!data || typeof data !== 'object') return false;
-    const keys = Object.keys(data).map(k => k.toLowerCase());
-    return keys.some(k => ['track','date','lfweight','rfweight','lrweight','rrweight'].includes(k));
-  }
-
-  function mapLegacyData(data) {
-    const mapped = { ...data };
-    const aliases = {
-      trackName: 'track', car: 'carNumber', condition: 'trackCondition',
-      leftFrontWeight: 'lfWeight', rightFrontWeight: 'rfWeight', leftRearWeight: 'lrWeight', rightRearWeight: 'rrWeight',
-      lf: 'lfWeight', rf: 'rfWeight', lr: 'lrWeight', rr: 'rrWeight'
+  async function consumeRedirect() {
+    const fragment = new URLSearchParams(location.hash.replace(/^#/, ""));
+    if (!fragment.get("access_token")) return;
+    recovery = fragment.get("type") === "recovery";
+    const session = {
+      access_token: fragment.get("access_token"),
+      refresh_token: fragment.get("refresh_token"),
+      expires_in: Number(fragment.get("expires_in") || 3600),
+      token_type: fragment.get("token_type") || "bearer",
+      user: null
     };
-    Object.entries(aliases).forEach(([oldKey,newKey]) => {
-      if (mapped[newKey] == null && mapped[oldKey] != null) mapped[newKey] = String(mapped[oldKey]);
-    });
-    return mapped;
+    saveSession(session);
+    history.replaceState({}, document.title, `${location.pathname}${location.search}`);
   }
 
-  async function importFile(file) {
-    try {
-      const payload = JSON.parse(await file.text());
-      const incoming = normalizeImported(payload);
-      if (!incoming.length) throw new Error('No recognizable setups');
-      const byId = new Map(getSaved().map(item => [item.id, item]));
-      incoming.forEach(item => byId.set(item.id, item));
-      setSaved([...byId.values()]);
-      showToast(`${incoming.length} setup${incoming.length === 1 ? '' : 's'} imported.`);
-      switchPage('saved');
-    } catch (error) {
-      console.error(error);
-      showToast('That file is not a valid GRT setup backup.');
-    } finally {
-      $('#importFile').value = '';
+  async function rest(path, options = {}, retry = true) {
+    const session = await getValidSession();
+    if (!session) throw new Error("Please log in again.");
+    try { return await request(`/rest/v1/${path}`, { ...options, token: session.access_token }); }
+    catch (error) {
+      if (retry && error.status === 401) {
+        await refreshSession(session);
+        return rest(path, options, false);
+      }
+      throw error;
     }
   }
 
-  function migrateLegacyData() {
-    if (!localStorage.getItem(DRAFT_KEY)) {
-      for (const key of LEGACY_DRAFT_KEYS) {
+  return {
+    auth: {
+      get recovery() { return recovery; },
+      async getSession() {
+        try { await consumeRedirect(); return { data: { session: await getValidSession() }, error: null }; }
+        catch (error) { saveSession(null); return { data: { session: null }, error }; }
+      },
+      async signInWithPassword(credentials) {
+        try { return authResult(await request("/auth/v1/token?grant_type=password", { method: "POST", body: credentials })); }
+        catch (error) { return { data: null, error }; }
+      },
+      async signUp({ email, password, options = {} }) {
         try {
-          const raw = JSON.parse(localStorage.getItem(key));
-          const data = raw?.data || raw;
-          if (looksLikeSetup(data)) {
-            localStorage.setItem(DRAFT_KEY, JSON.stringify({ version: 2, currentId: null, updatedAt: new Date().toISOString(), data: mapLegacyData(data) }));
-            break;
-          }
-        } catch { /* Ignore unrelated legacy values. */ }
-      }
-    }
-    if (!localStorage.getItem(SAVED_KEY)) {
-      for (const key of LEGACY_SAVED_KEYS) {
+          const redirect = options.emailRedirectTo ? `?redirect_to=${encodeURIComponent(options.emailRedirectTo)}` : "";
+          return authResult(await request(`/auth/v1/signup${redirect}`, { method: "POST", body: { email, password } }));
+        } catch (error) { return { data: null, error }; }
+      },
+      async resetPasswordForEmail(email, options = {}) {
         try {
-          const raw = JSON.parse(localStorage.getItem(key));
-          const setups = normalizeImported(raw);
-          if (setups.length) {
-            localStorage.setItem(SAVED_KEY, JSON.stringify(setups));
-            showToast(`${setups.length} older setup${setups.length === 1 ? '' : 's'} restored.`);
-            break;
-          }
-        } catch { /* Ignore unknown legacy formats. */ }
+          const redirect = options.redirectTo ? `?redirect_to=${encodeURIComponent(options.redirectTo)}` : "";
+          await request(`/auth/v1/recover${redirect}`, { method: "POST", body: { email } });
+          return { data: {}, error: null };
+        } catch (error) { return { data: null, error }; }
+      },
+      async updateUser(changes) {
+        try {
+          const session = await getValidSession();
+          const user = await request("/auth/v1/user", { method: "PUT", token: session.access_token, body: changes });
+          session.user = user; saveSession(session);
+          return { data: { user }, error: null };
+        } catch (error) { return { data: null, error }; }
+      },
+      async signOut() {
+        try {
+          const session = readSession();
+          if (session?.access_token) await request("/auth/v1/logout", { method: "POST", token: session.access_token });
+        } catch { /* The local session is cleared even if the network sign-out fails. */ }
+        saveSession(null);
+        return { error: null };
       }
+    },
+    async listSetups() { return rest("setups?select=*&order=updated_at.desc"); },
+    async insertSetups(records) { return rest("setups", { method: "POST", body: records, headers: { Prefer: "return=representation" } }); },
+    async updateSetup(id, record) { return rest(`setups?id=eq.${encodeURIComponent(id)}&select=*`, { method: "PATCH", body: record, headers: { Prefer: "return=representation" } }); },
+    async deleteSetup(id) { return rest(`setups?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }); },
+    async deleteAll(userId) { return rest(`setups?user_id=eq.${encodeURIComponent(userId)}`, { method: "DELETE" }); }
+  };
+}
+
+const db = configured ? createCloudClient(config.SUPABASE_URL, config.SUPABASE_ANON_KEY) : null;
+
+const state = { session: null, setups: [], currentId: null, autosaveTimer: null, toastTimer: null };
+
+function escapeHtml(value = "") {
+  return String(value).replace(/[&<>'"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[char]));
+}
+
+function toast(message, type = "") {
+  const el = $("toast");
+  el.textContent = message;
+  el.className = `toast show ${type}`;
+  clearTimeout(state.toastTimer);
+  state.toastTimer = setTimeout(() => { el.className = "toast"; }, 3200);
+}
+
+function setBusy(button, busy, busyText = "Working…") {
+  if (!button) return;
+  if (busy) {
+    button.dataset.originalText = button.textContent;
+    button.textContent = busyText;
+    button.disabled = true;
+  } else {
+    button.textContent = button.dataset.originalText || button.textContent;
+    button.disabled = false;
+  }
+}
+
+function setSync(text, working = false) {
+  const el = $("syncStatus");
+  el.textContent = text;
+  el.style.color = working ? "#ffd51f" : "#f97316";
+}
+
+function buildCornerFields() {
+  $("tiresQuick").innerHTML = corners.map(c => `
+    <div class="corner-box"><strong>${c}</strong><div class="corner-fields">
+      <label>Compound<input id="${c.toLowerCase()}Compound" placeholder="Example: LM20"></label>
+      <label>Cold PSI<input id="${c.toLowerCase()}Pressure" type="number" inputmode="decimal" step="0.1"></label>
+    </div></div>`).join("");
+
+  $("springsQuick").innerHTML = corners.map(c => `
+    <div class="corner-box"><strong>${c}</strong><div class="corner-fields one">
+      <label>Spring<input id="${c.toLowerCase()}Spring" type="number" inputmode="numeric" step="1"></label>
+    </div></div>`).join("");
+
+  $("shocksQuick").innerHTML = corners.map(c => `
+    <div class="corner-box"><strong>${c}</strong><div class="corner-fields one">
+      <label>Shock<input id="${c.toLowerCase()}Shock" placeholder="Example: 3/5"></label>
+    </div></div>`).join("");
+
+  $("weightsGrid").innerHTML = corners.map(c => `
+    <div class="corner-box"><strong>${c}</strong><div class="corner-fields one">
+      <label>Weight<input id="${c.toLowerCase()}Weight" type="number" inputmode="decimal" step="0.1"></label>
+    </div></div>`).join("");
+
+  $("rolloutGrid").innerHTML = corners.map(c => `
+    <div class="corner-box"><strong>${c}</strong><div class="corner-fields one">
+      <label>Rollout<input id="${c.toLowerCase()}Rollout" type="number" inputmode="decimal" step="0.01"></label>
+    </div></div>`).join("");
+
+  $("rideHeightGrid").innerHTML = corners.map(c => `
+    <div class="corner-box"><strong>${c}</strong><div class="corner-fields one">
+      <label>Height<input id="${c.toLowerCase()}RideHeight" type="number" inputmode="decimal" step="0.01"></label>
+    </div></div>`).join("");
+}
+
+const value = (id) => $(id)?.value?.trim?.() ?? "";
+const setValue = (id, val) => { if ($(id)) $(id).value = val ?? ""; };
+
+function collectData() {
+  const data = {
+    gear: value("gear"),
+    quickNotes: value("quickNotes"),
+    detailNotes: value("detailNotes"),
+    alignment: {
+      lfCaster: value("lfCaster"), rfCaster: value("rfCaster"),
+      lfCamber: value("lfCamber"), rfCamber: value("rfCamber"),
+      frontToe: value("frontToe"), rearLead: value("rearLead")
+    },
+    geometry: { leftBar: value("leftBar"), rightBar: value("rightBar"), jBar: value("jBar"), pullBar: value("pullBar") },
+    tires: {}, springs: {}, shocks: {}, weights: {}, rollout: {}, rideHeights: {}
+  };
+  corners.forEach(c => {
+    const k = c.toLowerCase();
+    data.tires[k] = { compound: value(`${k}Compound`), pressure: value(`${k}Pressure`) };
+    data.springs[k] = value(`${k}Spring`);
+    data.shocks[k] = value(`${k}Shock`);
+    data.weights[k] = value(`${k}Weight`);
+    data.rollout[k] = value(`${k}Rollout`);
+    data.rideHeights[k] = value(`${k}RideHeight`);
+  });
+  return data;
+}
+
+function collectRecord() {
+  const name = value("setupName");
+  if (!name) throw new Error("Give this setup a name first.");
+  return {
+    user_id: state.session.user.id,
+    name,
+    track: value("track"),
+    setup_date: value("setupDate") || null,
+    session: value("session"),
+    track_condition: value("trackCondition"),
+    data: collectData(),
+    updated_at: new Date().toISOString()
+  };
+}
+
+function clearForm() {
+  state.currentId = null;
+  $("setupForm").reset();
+  setValue("setupId", "");
+  setValue("setupDate", new Date().toISOString().slice(0, 10));
+  $("duplicateBtn").classList.add("hidden");
+  calculateMetrics();
+  setSync("New setup — not saved", true);
+}
+
+function loadRecord(record) {
+  const d = record.data || {};
+  state.currentId = record.id;
+  setValue("setupId", record.id);
+  setValue("setupName", record.name);
+  setValue("track", record.track);
+  setValue("setupDate", record.setup_date);
+  setValue("session", record.session || "Practice");
+  setValue("trackCondition", record.track_condition);
+  setValue("gear", d.gear);
+  setValue("quickNotes", d.quickNotes);
+  setValue("detailNotes", d.detailNotes);
+  const alignment = d.alignment || {};
+  Object.entries(alignment).forEach(([k, v]) => setValue(k, v));
+  const geometry = d.geometry || {};
+  Object.entries(geometry).forEach(([k, v]) => setValue(k, v));
+  corners.forEach(c => {
+    const k = c.toLowerCase();
+    setValue(`${k}Compound`, d.tires?.[k]?.compound);
+    setValue(`${k}Pressure`, d.tires?.[k]?.pressure);
+    setValue(`${k}Spring`, d.springs?.[k]);
+    setValue(`${k}Shock`, d.shocks?.[k]);
+    setValue(`${k}Weight`, d.weights?.[k]);
+    setValue(`${k}Rollout`, d.rollout?.[k]);
+    setValue(`${k}RideHeight`, d.rideHeights?.[k]);
+  });
+  $("duplicateBtn").classList.remove("hidden");
+  calculateMetrics();
+  setSync("Saved to cloud");
+}
+
+function num(id) {
+  const n = Number(value(id));
+  return Number.isFinite(n) ? n : 0;
+}
+
+function pct(part, total) { return total > 0 ? `${((part / total) * 100).toFixed(1)}%` : "—"; }
+function fixedOrDash(n, digits = 2) { return Number.isFinite(n) ? n.toFixed(digits) : "—"; }
+
+function calculateMetrics() {
+  const lf = num("lfWeight"), rf = num("rfWeight"), lr = num("lrWeight"), rr = num("rrWeight");
+  const total = lf + rf + lr + rr;
+  $("totalWeight").textContent = total ? total.toFixed(1) : "—";
+  $("crossPct").textContent = pct(rf + lr, total);
+  $("leftPct").textContent = pct(lf + lr, total);
+  $("rearPct").textContent = pct(lr + rr, total);
+  const lfR = Number(value("lfRollout")), rfR = Number(value("rfRollout"));
+  const lrR = Number(value("lrRollout")), rrR = Number(value("rrRollout"));
+  $("frontStagger").textContent = value("lfRollout") && value("rfRollout") ? fixedOrDash(rfR - lfR) : "—";
+  $("rearStagger").textContent = value("lrRollout") && value("rrRollout") ? fixedOrDash(rrR - lrR) : "—";
+}
+
+function switchPage(page) {
+  document.querySelectorAll(".page").forEach(el => el.classList.toggle("active", el.id === `${page}Page`));
+  document.querySelectorAll(".nav-btn").forEach(el => el.classList.toggle("active", el.dataset.page === page));
+  if (page === "saved") renderSetups();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function renderSetups() {
+  const q = value("searchInput").toLowerCase();
+  const matches = state.setups.filter(s => [s.name, s.track, s.session, s.track_condition, s.data?.gear].join(" ").toLowerCase().includes(q));
+  $("emptyState").classList.toggle("hidden", matches.length !== 0);
+  $("setupList").innerHTML = matches.map(s => {
+    const date = s.setup_date ? new Date(`${s.setup_date}T12:00:00`).toLocaleDateString() : "No date";
+    return `<article class="setup-card">
+      <div class="setup-card-head"><h3>${escapeHtml(s.name)}</h3><p>${escapeHtml(s.track || "No track")} · ${escapeHtml(date)}</p>
+      <div class="setup-card-tags"><span class="tag">${escapeHtml(s.session || "Setup")}</span>${s.track_condition ? `<span class="tag">${escapeHtml(s.track_condition)}</span>` : ""}${s.data?.gear ? `<span class="tag">Gear ${escapeHtml(s.data.gear)}</span>` : ""}</div></div>
+      <div class="setup-card-actions"><button type="button" data-open="${s.id}">Open</button><button type="button" data-copy="${s.id}">Copy</button><button type="button" data-delete="${s.id}" aria-label="Delete ${escapeHtml(s.name)}">×</button></div>
+    </article>`;
+  }).join("");
+}
+
+async function loadSetups() {
+  if (!state.session) return;
+  setSync("Loading cloud setups…", true);
+  try {
+    state.setups = await db.listSetups() || [];
+    renderSetups();
+    setSync("Cloud synced");
+  } catch (error) {
+    setSync("Cloud error", true);
+    toast(error.message, "error");
+  }
+}
+
+async function saveSetup({ copy = false, quiet = false } = {}) {
+  if (!state.session) return;
+  let record;
+  try { record = collectRecord(); } catch (error) { toast(error.message, "error"); return; }
+  const button = $("saveSetupBtn");
+  if (!quiet) setBusy(button, true, "Saving…");
+  setSync("Saving to cloud…", true);
+  let saved;
+  try {
+    let data;
+    if (state.currentId && !copy) {
+      data = await db.updateSetup(state.currentId, record);
+    } else {
+      if (copy) record.name = `${record.name} — Copy`;
+      data = await db.insertSetups(record);
+    }
+    saved = Array.isArray(data) ? data[0] : data;
+    if (!saved?.id) throw new Error("The cloud did not return the saved setup.");
+  } catch (error) {
+    if (!quiet) setBusy(button, false);
+    setSync("Save failed", true);
+    toast(error.message, "error");
+    return;
+  }
+  if (!quiet) setBusy(button, false);
+  state.currentId = saved.id;
+  setValue("setupId", saved.id);
+  if (copy) setValue("setupName", saved.name);
+  $("duplicateBtn").classList.remove("hidden");
+  const index = state.setups.findIndex(s => s.id === saved.id);
+  if (index >= 0) state.setups[index] = saved; else state.setups.unshift(saved);
+  state.setups.sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
+  setSync("Saved to cloud");
+  if (!quiet) toast(copy ? "Copy saved to your account." : "Setup saved to your account.", "success");
+}
+
+function queueAutosave() {
+  calculateMetrics();
+  if (!state.currentId || !state.session) return;
+  setSync("Changes waiting…", true);
+  clearTimeout(state.autosaveTimer);
+  state.autosaveTimer = setTimeout(() => saveSetup({ quiet: true }), 1200);
+}
+
+async function deleteSetup(id) {
+  const item = state.setups.find(s => s.id === id);
+  if (!item) return;
+  const ok = await confirmAction("Delete setup?", `Permanently delete “${item.name}” from your account?`);
+  if (!ok) return;
+  try { await db.deleteSetup(id); }
+  catch (error) { return toast(error.message, "error"); }
+  state.setups = state.setups.filter(s => s.id !== id);
+  if (state.currentId === id) clearForm();
+  renderSetups();
+  toast("Setup deleted.", "success");
+}
+
+function confirmAction(title, message) {
+  const dialog = $("confirmDialog");
+  $("confirmTitle").textContent = title;
+  $("confirmMessage").textContent = message;
+  dialog.showModal();
+  return new Promise(resolve => {
+    dialog.addEventListener("close", () => resolve(dialog.returnValue === "confirm"), { once: true });
+  });
+}
+
+function showApp(session) {
+  state.session = session;
+  $("authView").classList.add("hidden");
+  $("appView").classList.remove("hidden");
+  $("userEmail").textContent = session.user.email;
+  $("accountEmail").textContent = session.user.email;
+  clearForm();
+  loadSetups();
+}
+
+function showAuth() {
+  state.session = null;
+  state.setups = [];
+  state.currentId = null;
+  $("appView").classList.add("hidden");
+  $("authView").classList.remove("hidden");
+}
+
+async function handleLogin(event) {
+  event.preventDefault();
+  if (!configured) return toast("Connect Supabase in config.js first.", "error");
+  const button = event.submitter;
+  setBusy(button, true, "Logging in…");
+  const { data, error } = await db.auth.signInWithPassword({ email: value("loginEmail"), password: value("loginPassword") });
+  setBusy(button, false);
+  if (error) toast(error.message, "error");
+  else if (data?.session) showApp(data.session);
+}
+
+async function handleSignup(event) {
+  event.preventDefault();
+  if (!configured) return toast("Connect Supabase in config.js first.", "error");
+  if (value("signupPassword") !== value("signupConfirm")) return toast("Passwords do not match.", "error");
+  const button = event.submitter;
+  setBusy(button, true, "Creating…");
+  const redirectTo = `${location.origin}${location.pathname}`;
+  const { data, error } = await db.auth.signUp({ email: value("signupEmail"), password: value("signupPassword"), options: { emailRedirectTo: redirectTo } });
+  setBusy(button, false);
+  if (error) return toast(error.message, "error");
+  if (!data.session) toast("Account created. Check your email to confirm it.", "success");
+  else { toast("Account created.", "success"); showApp(data.session); }
+}
+
+async function sendPasswordReset(email) {
+  if (!configured) return toast("Connect Supabase first.", "error");
+  if (!email) return toast("Enter your email address first.", "error");
+  const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}${location.pathname}` });
+  if (error) toast(error.message, "error"); else toast("Password-reset email sent.", "success");
+}
+
+function normalizeImport(item, index) {
+  const raw = item?.data && typeof item.data === "object" ? item.data : item || {};
+  return {
+    user_id: state.session.user.id,
+    name: item.name || raw.name || raw.setupName || `Imported setup ${index + 1}`,
+    track: item.track || raw.track || "",
+    setup_date: item.setup_date || raw.setup_date || raw.date || null,
+    session: item.session || raw.session || "Practice",
+    track_condition: item.track_condition || raw.track_condition || raw.trackCondition || "",
+    data: item.data || raw,
+    updated_at: new Date().toISOString()
+  };
+}
+
+async function importBackup(file) {
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    const list = Array.isArray(parsed) ? parsed : Array.isArray(parsed.setups) ? parsed.setups : [parsed];
+    const records = list.map(normalizeImport);
+    const data = await db.insertSetups(records);
+    state.setups.unshift(...data);
+    renderSetups();
+    toast(`${data.length} setup${data.length === 1 ? "" : "s"} imported to your account.`, "success");
+  } catch (error) { toast(`Import failed: ${error.message}`, "error"); }
+  $("importInput").value = "";
+}
+
+function exportBackup() {
+  const safe = state.setups.map(({ user_id, ...rest }) => rest);
+  const blob = new Blob([JSON.stringify({ app: "Morris Racing", exported_at: new Date().toISOString(), setups: safe }, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `morris-racing-setups-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function bindEvents() {
+  document.querySelectorAll("[data-auth-tab]").forEach(btn => btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-auth-tab]").forEach(b => b.classList.toggle("active", b === btn));
+    $("loginForm").classList.toggle("hidden", btn.dataset.authTab !== "login");
+    $("signupForm").classList.toggle("hidden", btn.dataset.authTab !== "signup");
+  }));
+  document.querySelectorAll("[data-page]").forEach(btn => btn.addEventListener("click", () => switchPage(btn.dataset.page)));
+  $("loginForm").addEventListener("submit", handleLogin);
+  $("signupForm").addEventListener("submit", handleSignup);
+  $("forgotPasswordBtn").addEventListener("click", () => sendPasswordReset(value("loginEmail")));
+  $("sendResetBtn").addEventListener("click", () => sendPasswordReset(state.session?.user?.email));
+  $("logoutBtn").addEventListener("click", async () => { await db.auth.signOut(); showAuth(); });
+  $("setupForm").addEventListener("submit", event => { event.preventDefault(); saveSetup(); });
+  $("setupForm").addEventListener("input", queueAutosave);
+  $("detailsPage").addEventListener("input", queueAutosave);
+  $("newSetupBtn").addEventListener("click", clearForm);
+  $("duplicateBtn").addEventListener("click", () => saveSetup({ copy: true }));
+  $("refreshBtn").addEventListener("click", loadSetups);
+  $("searchInput").addEventListener("input", renderSetups);
+  $("importInput").addEventListener("change", event => importBackup(event.target.files[0]));
+  $("exportBtn").addEventListener("click", exportBackup);
+  $("setupList").addEventListener("click", event => {
+    const openId = event.target.dataset.open;
+    const copyId = event.target.dataset.copy;
+    const deleteId = event.target.dataset.delete;
+    if (openId) { loadRecord(state.setups.find(s => s.id === openId)); switchPage("quick"); }
+    if (copyId) { loadRecord(state.setups.find(s => s.id === copyId)); saveSetup({ copy: true }).then(() => switchPage("quick")); }
+    if (deleteId) deleteSetup(deleteId);
+  });
+  $("deleteAllBtn").addEventListener("click", async () => {
+    const ok = await confirmAction("Delete all setups?", "This permanently deletes every setup in your account. This cannot be undone.");
+    if (!ok) return;
+    try { await db.deleteAll(state.session.user.id); }
+    catch (error) { return toast(error.message, "error"); }
+    state.setups = [];
+    clearForm();
+    renderSetups();
+    toast("All setup data deleted.", "success");
+  });
+}
+
+async function init() {
+  buildCornerFields();
+  bindEvents();
+  if (!configured) {
+    $("configWarning").classList.remove("hidden");
+    document.querySelectorAll("#authView form button[type=submit]").forEach(b => b.disabled = true);
+    showAuth();
+    return;
+  }
+  const { data, error } = await db.auth.getSession();
+  if (error) toast(error.message, "error");
+  if (data.session) showApp(data.session); else showAuth();
+  if (db.auth.recovery && data.session) {
+    const password = window.prompt("Enter a new password (at least 6 characters):");
+    if (password && password.length >= 6) {
+      const result = await db.auth.updateUser({ password });
+      toast(result.error ? result.error.message : "Password updated.", result.error ? "error" : "success");
     }
   }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("service-worker.js").catch(() => {});
+}
 
-  function restoreDraft() {
-    migrateLegacyData();
-    try {
-      const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
-      if (draft?.data) {
-        currentId = draft.currentId || null;
-        applyData(draft.data);
-      } else {
-        form.elements.date.value = today();
-      }
-    } catch {
-      form.elements.date.value = today();
-    }
-  }
-
-  function bindEvents() {
-    form.addEventListener('input', scheduleAutosave);
-    form.addEventListener('change', scheduleAutosave);
-    $$('.segments').forEach(group => group.addEventListener('click', event => {
-      const button = event.target.closest('button[data-value]');
-      if (button) setChoice(group.dataset.choice, button.dataset.value);
-    }));
-    $$('.tab').forEach(tab => tab.addEventListener('click', () => switchPage(tab.dataset.page)));
-    $$('[data-go]').forEach(button => button.addEventListener('click', () => switchPage(button.dataset.go)));
-    ['#saveBtn','#finishSaveBtn'].forEach(selector => $(selector).addEventListener('click', saveSetup));
-    $('#newBtn').addEventListener('click', newBlank);
-    $('#copyLastBtn').addEventListener('click', copyLast);
-    $('#printBtn').addEventListener('click', () => window.print());
-    $('#exportBtn').addEventListener('click', exportAll);
-    $('#importBtn').addEventListener('click', () => $('#importFile').click());
-    $('#importFile').addEventListener('change', event => event.target.files[0] && importFile(event.target.files[0]));
-    $('#savedSearch').addEventListener('input', renderSaved);
-    $('#savedSort').addEventListener('change', renderSaved);
-    $('#savedList').addEventListener('click', event => {
-      const button = event.target.closest('button[data-action]');
-      if (!button) return;
-      if (button.dataset.action === 'open') loadSaved(button.dataset.id);
-      if (button.dataset.action === 'copy') loadSaved(button.dataset.id, true);
-      if (button.dataset.action === 'delete') deleteSaved(button.dataset.id);
-    });
-  }
-
-  function init() {
-    bindEvents();
-    restoreDraft();
-    calculate();
-    updateFinishSummary();
-    renderSaved();
-    const initialPage = ['details','notes','saved'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'quick';
-    switchPage(initialPage, false);
-    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./service-worker.js').catch(console.warn);
-  }
-
-  init();
-})();
+init();

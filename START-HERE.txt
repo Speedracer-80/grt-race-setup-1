@@ -1,0 +1,21 @@
+MORRIS RACING — START HERE
+
+This update adds:
+- Required account creation and login
+- Private cloud-saved setups
+- Purple, yellow, orange, and black colors
+- Quick Mode for gear, tires, tire pressure, springs, and shocks
+
+BEFORE UPLOADING TO GITHUB
+
+1. Back up setups from the old website using Saved > Backup all.
+2. Create a free project at https://supabase.com.
+3. In Supabase, open SQL Editor and run all of supabase-schema.sql.
+4. In Supabase Project Settings > API, copy the Project URL and anon/public key.
+5. Paste those two values into config.js.
+6. In Supabase Authentication > URL Configuration, enter your exact GitHub Pages website address as both the Site URL and an allowed Redirect URL.
+7. Upload all files from this folder to the main level of your GitHub Pages repository and commit them.
+
+After the website updates, create an account, log in, save a test setup, then log in on a second device to confirm it appears.
+
+For complete instructions and security notes, open README.md.
