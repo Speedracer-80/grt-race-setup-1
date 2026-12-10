@@ -1,37 +1,48 @@
-# GRT Race Setup Website
+# GRT Race Setup — Quick Race-Night Edition
 
-A responsive, offline-capable website built from the **Unified Track Setup and Scale Sheet** workbook.
+A static, offline-capable website for dirt late model setup and scale information. It is designed for fast use on an iPad, phone, or computer.
 
-## Features
+## What changed
 
-- Race details, corner weights and baseline setup
-- Automatic total, crossweight, left-side and rear percentages
-- Coilover, shock, bar and geometry settings
-- Tire pressures, rollout, alignment and automatic stagger
-- Practice, heat and feature notes
-- Local draft saving and a searchable setup library
-- JSON backup/import and print-friendly sheets
-- Responsive iPad, tablet, phone and desktop layout
-- Progressive Web App support for offline use after first load
+- **Quick Setup is now the home screen**: race info, four corners, live balance, and one short adjustment note.
+- **Large race-night controls**: touch-sized fields, numeric keyboards, one-tap session and track-condition buttons.
+- **Progressive detail**: tires, ride height, shocks, coilovers, geometry, alignment, and full session notes are still available under separate tabs.
+- **Live calculations**: total weight; cross, left, and rear percentages; front and rear stagger.
+- **Fast reuse**: use the most recent saved setup as the starting point for a new setup.
+- **Automatic local draft**: entries are saved in the browser as you type.
+- **Saved library**: search, sort, open, copy, delete, backup, and restore setups.
+- **Offline/PWA support**: works after installation when the files have been loaded once.
+- **Print view**: clean setup sheet for paper or PDF.
 
-## Open it locally
+## Publish to the existing GitHub Pages repository
 
-Double-click `index.html`. Most features work immediately. For offline installation and the Home Screen experience, use a web host as described below.
+1. Back up existing setups from the current website using **Saved → Backup all** if that version has the button.
+2. Open the `speedracer-80/grt-race-setup-1` repository on GitHub.
+3. Upload **the contents of this folder** to the repository root, replacing files with the same names.
+4. Commit the changes to the branch used by GitHub Pages (normally `main`).
+5. Wait for GitHub Pages to deploy, then refresh the site. If the old design remains, hard-refresh the browser or remove and re-add the Home Screen app.
+6. Import the backup under **Saved → Import**, if needed.
 
-## Publish it as a website
+`index.html` must be at the repository root. Do not upload only the ZIP file.
 
-Upload the entire extracted folder to any HTTPS static web host. Keep the file and folder names unchanged. Common options include GitHub Pages, Netlify, Cloudflare Pages, or an existing company web server.
+## Data and backup
 
-The site entry point is `index.html`; it requires no database and no build process.
+Setups remain on the device in browser `localStorage`; they are not uploaded to a server. Replacing the website files normally does not erase browser storage for the same URL. This edition also attempts to detect several storage keys used by earlier GRT versions. Because browser data can be cleared, use **Saved → Backup all** regularly.
 
-## Add it to an iPad Home Screen
+## Calculations
 
-1. Publish the folder to an HTTPS website.
-2. Open the site in Safari on the iPad.
-3. Tap **Share**.
-4. Tap **Add to Home Screen**.
-5. Launch **GRT Setup** from its icon.
+- Total = LF + RF + LR + RR
+- Cross % = (RF + LR) ÷ Total × 100
+- Left % = (LF + LR) ÷ Total × 100
+- Rear % = (LR + RR) ÷ Total × 100
+- Front stagger = absolute difference between RF and LF circumference
+- Rear stagger = absolute difference between RR and LR circumference
 
-## Data and backups
+## Files
 
-Setups are stored in the browser on the current device. They are not automatically synced to Excel or another device. Use **Saved Setups → Backup all** regularly. Use **Import backup** to restore or move that JSON file to another device.
+- `index.html` — page structure
+- `styles.css` — responsive race-night design and print styles
+- `app.js` — calculations, autosave, saved setups, import/export, migration
+- `manifest.webmanifest` — installable app metadata
+- `service-worker.js` — offline cache
+- `icons/` — site and Home Screen icons
