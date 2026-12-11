@@ -1,14 +1,14 @@
-/* My Race Tracker — Practice / Heat / Feature Quick Setup v1.4.0
+/* Morris Racing — Practice / Heat / Feature Quick Setup v2.0.0
  * Keeps Practice, Heat, and Feature separate; preserves front/rear stagger;
- * removes the old duplicate panels; and keeps an independent race-night draft
- * for every driver, car, and date so changing cars never overwrites a setup.
+ * and removes the old duplicate Tires, Adjustments Made, and Race Notes
+ * panels from the bottom of the Quick Setup page.
  */
 (function () {
   'use strict';
 
   if (window.MorrisQuickSections && window.MorrisQuickSections.version) return;
 
-  var VERSION = '1.4.0';
+  var VERSION = '2.0.0';
   var STORE_KEY = 'morris_racing_quick_sections_v1';
   var PAYLOAD_KEY = '_morris_quick_sections_v1';
   var sessions = [
@@ -18,8 +18,6 @@
   ];
   var applying = false;
   var saveTimer = null;
-  var activeContext = null;
-  var dirtyAtByContext = {};
 
   function clean(value) {
     return String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
@@ -45,15 +43,11 @@
     return null;
   }
 
-  function detectedContextKey() {
+  function contextKey() {
     if (window.MorrisSetupDetailsSave && typeof window.MorrisSetupDetailsSave.getContextKey === 'function') {
       return window.MorrisSetupDetailsSave.getContextKey();
     }
     return 'current-setup';
-  }
-
-  function contextKey() {
-    return activeContext || detectedContextKey();
   }
 
   function blankSession() {
@@ -131,12 +125,6 @@
       '.morris-quick-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}' +
       '.morris-quick-card{box-sizing:border-box;min-width:0;border:2px solid var(--session-color);border-radius:14px;padding:16px;background:#17111f;color:#fff}' +
       '.morris-quick-card h3{margin:0 0 12px;color:var(--session-color);letter-spacing:.08em}' +
-      '.race-night-switcher{margin:14px 0;border:2px solid #ffd43b!important;background:linear-gradient(120deg,#24102f,#120d18)!important}' +
-      '.race-night-switcher .section-title{align-items:flex-start}.race-night-switcher p{margin:8px 0 0}' +
-      '.race-night-car-buttons{display:flex;flex-wrap:wrap;gap:9px;margin-top:10px}' +
-      '.race-night-car-btn{min-height:44px;padding:9px 14px;border:1px solid #76568a;border-radius:999px;background:#17111f;color:#fff;font-weight:800;cursor:pointer}' +
-      '.race-night-car-btn.active{border-color:#ffd43b;background:#ff8c1a;color:#111;box-shadow:0 0 0 2px rgba(255,212,59,.25)}' +
-      '.race-night-car-btn:disabled{opacity:.55;cursor:wait}' +
       '.morris-pressure-grid,.morris-stagger-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}' +
       '.morris-stagger-grid{margin-top:10px}' +
       '.morris-quick-field,.morris-quick-area{display:block;font-weight:700;color:#f7f2ff;min-width:0}' +
@@ -247,14 +235,13 @@
     importLegacyPractice(root);
     hideLegacySections(root);
 
-    activeContext = activeContext || detectedContextKey();
-    var stored = loadLocal(activeContext);
+    var stored = loadLocal();
     if (stored) apply(stored);
     wrapper.addEventListener('input', scheduleSave, true);
     wrapper.addEventListener('change', scheduleSave, true);
   }
 
-  function capture(contextOverride) {
+  function capture() {
     var root = findRoot();
     var state = emptyState();
     if (!root) return state;
@@ -265,22 +252,13 @@
         state.sessions[session.key][control.getAttribute('data-quick-field')] = control.value;
       });
     });
-    state.context = contextOverride || contextKey();
     state.savedAt = new Date().toISOString();
     return state;
   }
 
-  function apply(state, options) {
+  function apply(state) {
     var root = findRoot();
     if (!root || !state || !state.sessions) return false;
-    options = options || {};
-    // The legacy persistence bridge inspects every row returned by a setup-list
-    // request. Ignore a row that belongs to another car/date so it cannot replace
-    // the race-night sheet that is currently on screen.
-    if (!options.force && activeContext && state.context && state.context !== activeContext) return false;
-    var stateContext = state.context || contextKey();
-    var payloadTime = Date.parse(state.savedAt || '') || 0;
-    if (!options.force && dirtyAtByContext[stateContext] && payloadTime < dirtyAtByContext[stateContext]) return false;
     applying = true;
     sessions.forEach(function (session) {
       var values = normalizeSession(state.sessions[session.key]);
@@ -302,21 +280,16 @@
     catch (_) { return {}; }
   }
 
-  function loadLocal(contextOverride) {
+  function loadLocal() {
     var map = loadMap();
-    var key = contextOverride || contextKey();
-    return map[key] || (key === 'current-setup' ? map['current-setup'] : null) || null;
+    return map[contextKey()] || map['current-setup'] || null;
   }
 
-  function saveLocal(contextOverride) {
+  function saveLocal() {
     if (applying) return;
-    // A manual save happens before a car switch. Cancel any older debounced
-    // write so it cannot run later against a different car's visible fields.
-    clearTimeout(saveTimer);
-    var key = contextOverride || contextKey();
-    var state = capture(key);
+    var state = capture();
     var map = loadMap();
-    map[key] = state;
+    map[state.context] = state;
     try { localStorage.setItem(STORE_KEY, JSON.stringify(map)); } catch (_) {}
     var root = findRoot();
     var status = root && root.querySelector('[data-quick-status]');
@@ -324,43 +297,19 @@
     return state;
   }
 
-  function setContext(nextContext, options) {
-    options = options || {};
-    var next = clean(nextContext) || 'current-setup';
-    var previous = activeContext || detectedContextKey();
-    clearTimeout(saveTimer);
-    if (options.saveCurrent !== false && previous && previous !== next) saveLocal(previous);
-    activeContext = next;
-    var stored = loadLocal(next);
-    if (stored) apply(stored);
-    else if (options.clearIfMissing !== false) apply(emptyState());
-    return { previous: previous, current: next, restored: !!stored };
-  }
-
   function scheduleSave() {
     if (applying) return;
-    var scheduledContext = contextKey();
-    dirtyAtByContext[scheduledContext] = Date.now();
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(function () { saveLocal(scheduledContext); }, 350);
+    saveTimer = setTimeout(saveLocal, 350);
   }
 
   window.MorrisQuickSections = {
     version: VERSION,
     payloadKey: PAYLOAD_KEY,
-    getContextKey: contextKey,
     capture: capture,
     apply: apply,
     save: saveLocal,
-    restore: function (contextOverride) { return apply(loadLocal(contextOverride)); },
-    setContext: setContext,
-    switchContext: function (fromContext, toContext) {
-      if (fromContext) saveLocal(fromContext);
-      activeContext = clean(toContext) || 'current-setup';
-      var stored = loadLocal(activeContext);
-      apply(stored || emptyState());
-      return !!stored;
-    }
+    restore: function () { return apply(loadLocal()); }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install);

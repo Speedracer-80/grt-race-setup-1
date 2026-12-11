@@ -1,4 +1,4 @@
-/* Morris Racing — Complete Setup Details persistence v1.3.0
+/* Morris Racing — Complete Setup Details persistence v2.0.0
  * Saves every editable field on the Setup Details page.
  * Keeps a local fallback and adds the data to the existing setup JSON sent to Supabase.
  */
@@ -7,7 +7,7 @@
 
   if (window.MorrisSetupDetailsSave && window.MorrisSetupDetailsSave.version) return;
 
-  var VERSION = '1.3.0';
+  var VERSION = '2.0.0';
   var STORE_KEY = 'morris_racing_complete_setup_v1';
   var DETAILS_PAYLOAD_KEY = '_morris_details_v1';
   var QUICK_PAYLOAD_KEY = '_morris_quick_sections_v1';
@@ -59,8 +59,8 @@
 
   function findPageRoot(kind) {
     var selectors = kind === 'details'
-      ? ['#detailsPage','#details-page','#setup-details','.details-page','.setup-details','section[data-page="details"]','main[data-page="details"]','[data-view="details"]']
-      : ['#quickPage','#quick-setup','#quickSetup','.quick-page','.quick-setup','section[data-page="quick"]','main[data-page="quick"]','[data-view="quick"]'];
+      ? ['[data-page="details"]','[data-view="details"]','#details-page','#detailsPage','#setup-details','.setup-details','.details-page']
+      : ['[data-page="quick"]','[data-view="quick"]','#quick-setup','#quickSetup','.quick-setup','.quick-page'];
     for (var i = 0; i < selectors.length; i += 1) {
       var found = document.querySelector(selectors[i]);
       if (found) return found;
@@ -226,8 +226,8 @@
       '<button type="button" data-save-details style="padding:9px 14px;border:0;border-radius:8px;background:#ff8c1a;color:#111;font-weight:800;cursor:pointer">Save Setup Details</button>' +
       '<button type="button" data-restore-details style="padding:9px 14px;border:0;border-radius:8px;background:#7d3cff;color:#fff;font-weight:800;cursor:pointer">Restore Saved Details</button>' +
       '<span data-morris-details-status style="font-size:.9rem">Every field on this page is included when you save a setup.</span>';
-    var pageHeading = root.querySelector('.page-heading');
-    if (pageHeading && pageHeading.parentNode) pageHeading.parentNode.insertBefore(bar, pageHeading.nextSibling);
+    var firstHeading = root.querySelector('h1,h2,h3,.page-title,.view-title');
+    if (firstHeading && firstHeading.nextSibling) firstHeading.parentNode.insertBefore(bar, firstHeading.nextSibling);
     else root.insertBefore(bar, root.firstChild);
     bar.querySelector('[data-save-details]').addEventListener('click', function () { saveLocal(true); });
     bar.querySelector('[data-restore-details]').addEventListener('click', function () {
@@ -292,6 +292,10 @@
     rows.forEach(function (row) {
       var container = findJsonContainer(row);
       if (!container) return;
+      // Offline queue records already contain the exact snapshot captured when
+      // the driver pressed Save. Do not replace it with whatever form happens
+      // to be open when connectivity returns.
+      if (container._morris_offline_snapshot_v1) return;
       if (details) container[DETAILS_PAYLOAD_KEY] = details;
       if (quick) container[QUICK_PAYLOAD_KEY] = quick;
     });

@@ -1,18 +1,85 @@
-const CACHE = "morris-racing-account-v3";
-// config.js is intentionally excluded: it contains deployment-specific values
-// and must never be replaced by the original placeholder copy from a PWA cache.
-const APP_FILES = ["./", "./index.html", "./styles.css", "./app.js?v=20261211-3", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png"];
-self.addEventListener("install", event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(APP_FILES)).then(() => self.skipWaiting())));
-self.addEventListener("activate", event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())));
+/* My Race Tracker service worker v2.0.0 — safe app-shell caching */
+const CACHE = "my-race-tracker-v2.0.0";
+const APP_SHELL = [
+  "./",
+  "./index.html",
+  "./styles.css",
+  "./race-night-upgrades.css",
+  "./config.js",
+  "./setup-details-save.js",
+  "./quick-sections.js",
+  "./app.js",
+  "./race-night-upgrades.js",
+  "./bite-update.js",
+  "./chat.css",
+  "./chat.js",
+  "./pwa-register.js",
+  "./manifest.webmanifest",
+  "./icons/icon-180.png",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png"
+];
+
+self.addEventListener("install", event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await Promise.allSettled(APP_SHELL.map(url => cache.add(new Request(url, { cache: "reload" }))));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener("activate", event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
 self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET" || !event.request.url.startsWith(self.location.origin)) return;
-  if (new URL(event.request.url).pathname.endsWith("/config.js")) {
-    event.respondWith(fetch(event.request, { cache: "no-store" }));
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  // Check configuration online first, then use the last working copy offline.
+  // The Supabase publishable key is designed for browser use; account privacy
+  // continues to be enforced by the existing authenticated row-level rules.
+  if (/\/config\.js$/i.test(url.pathname)) {
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request);
+        if (response.ok) (await caches.open(CACHE)).put(request, response.clone());
+        return response;
+      } catch {
+        return (await caches.match(request, { ignoreSearch: true })) || new Response("Offline", { status: 503, statusText: "Offline" });
+      }
+    })());
     return;
   }
-  event.respondWith(fetch(event.request).then(response => {
-    const copy = response.clone();
-    caches.open(CACHE).then(cache => cache.put(event.request, copy));
-    return response;
-  }).catch(() => caches.match(event.request)));
+
+  if (request.mode === "navigate") {
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request);
+        if (response.ok) (await caches.open(CACHE)).put("./index.html", response.clone());
+        return response;
+      } catch {
+        return (await caches.match(request)) || (await caches.match("./index.html")) || (await caches.match("./"));
+      }
+    })());
+    return;
+  }
+
+  event.respondWith((async () => {
+    // The app uses version query strings to defeat stale browser caches. Match
+    // the installed shell by pathname so those URLs also work on first offline
+    // launch after an update.
+    const cached = await caches.match(request, { ignoreSearch: true });
+    const network = fetch(request).then(async response => {
+      if (response.ok) (await caches.open(CACHE)).put(request, response.clone());
+      return response;
+    }).catch(() => null);
+    return cached || (await network) || new Response("Offline", { status: 503, statusText: "Offline" });
+  })());
 });
