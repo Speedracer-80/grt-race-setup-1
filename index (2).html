@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#6d28d9">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Morris Racing">
+  <title>Morris Racing</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="chat.css?v=20261211-1">
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <section id="authView" class="auth-shell">
+    <div class="auth-hero">
+      <div class="brand-mark">MR</div>
+      <p class="eyebrow">DIRT LATE MODEL SETUPS</p>
+      <h1>Morris Racing</h1>
+      <p>Sign in to keep every setup with your account—available from your iPad, phone, or computer.</p>
+    </div>
+
+    <div class="auth-card">
+      <div id="configWarning" class="notice warning hidden">
+        Cloud storage is not connected yet. Complete the one-time setup in <strong>README.md</strong> and <strong>config.js</strong>.
+      </div>
+
+      <div class="segmented" aria-label="Account action">
+        <button type="button" class="seg active" data-auth-tab="login">Log in</button>
+        <button type="button" class="seg" data-auth-tab="signup">Create account</button>
+      </div>
+
+      <form id="loginForm" class="stack">
+        <label>Email<input id="loginEmail" type="email" autocomplete="email" required></label>
+        <label>Password<input id="loginPassword" type="password" autocomplete="current-password" minlength="6" required></label>
+        <button class="primary wide" type="submit">Log in</button>
+        <button class="link-button" type="button" id="forgotPasswordBtn">Forgot password?</button>
+      </form>
+
+      <form id="signupForm" class="stack hidden">
+        <label>Email<input id="signupEmail" type="email" autocomplete="email" required></label>
+        <label>Password<input id="signupPassword" type="password" autocomplete="new-password" minlength="6" required></label>
+        <label>Confirm password<input id="signupConfirm" type="password" autocomplete="new-password" minlength="6" required></label>
+        <button class="primary wide" type="submit">Create account</button>
+        <p class="fine-print">Each account can only see its own setups.</p>
+      </form>
+    </div>
+  </section>
+
+  <div id="appView" class="app-shell hidden">
+    <header class="topbar">
+      <button id="menuBrand" class="brand-button" type="button" data-page="quick" aria-label="Open Quick Setup">
+        <span class="mini-mark">MR</span>
+        <span><strong>Morris Racing</strong><small id="syncStatus">Cloud ready</small></span>
+      </button>
+      <div class="top-actions">
+        <span id="userEmail" class="user-email"></span>
+        <button id="logoutBtn" class="ghost" type="button">Log out</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="quickPage" class="page active">
+        <div class="page-heading">
+          <div><p class="eyebrow">RACE-NIGHT MODE</p><h2>Quick Setup</h2></div>
+          <button id="newSetupBtn" class="ghost" type="button">+ New</button>
+        </div>
+
+        <form id="setupForm">
+          <input id="setupId" type="hidden">
+          <div class="panel setup-header-grid">
+            <label>Setup name<input id="setupName" required placeholder="Example: Feature — tacky"></label>
+            <label>Driver<select id="driverSelect" required><option value="">Choose driver…</option></select></label>
+            <label>Car<select id="carSelect" required><option value="">Choose car…</option></select></label>
+            <label>Track<input id="track" placeholder="Track name"></label>
+            <label>Date<input id="setupDate" type="date"></label>
+            <label>Session<select id="session"><option>Practice</option><option>Heat</option><option>Feature</option><option>Test</option></select></label>
+            <label>Track condition<select id="trackCondition"><option value="">Choose…</option><option>Tacky</option><option>Heavy</option><option>Dry slick</option><option>Rubbered</option><option>Rough</option><option>Smooth</option></select></label>
+            <label>Gear<input id="gear" inputmode="decimal" placeholder="Example: 6.20"></label>
+          </div>
+
+          <div class="quick-grid">
+            <section class="panel accent-purple">
+              <div class="section-title"><h3>Tires</h3><span>Compound / PSI</span></div>
+              <div id="tiresQuick" class="corner-grid"></div>
+            </section>
+
+            <section class="panel accent-orange notes-panel">
+              <div class="section-title"><h3>Adjustments Made</h3><span>Changes to the car</span></div>
+              <textarea id="adjustmentsMade" rows="7" placeholder="Example: Raised J-bar 1 hole, added 1 turn LR bite"></textarea>
+            </section>
+          </div>
+
+          <section class="panel race-notes-panel">
+            <div class="section-title"><h3>Race Notes</h3><span>Handling and results</span></div>
+            <textarea id="quickNotes" rows="5" placeholder="Example: Car was free on entry, strong through center, finished 3rd"></textarea>
+          </section>
+
+          <div class="sticky-save">
+            <button id="saveSetupBtn" class="primary big" type="submit">Save to my account</button>
+            <button id="duplicateBtn" class="ghost hidden" type="button">Save as copy</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="detailsPage" class="page">
+        <div class="page-heading"><div><p class="eyebrow">OPTIONAL</p><h2>Setup Details</h2></div><span class="pill">Saved with Quick Setup</span></div>
+        <div class="details-grid">
+          <section class="panel">
+            <div class="section-title"><h3>Scale weights</h3><span>lb</span></div>
+            <div id="weightsGrid" class="corner-grid"></div>
+            <div class="metrics">
+              <div><span>Total</span><strong id="totalWeight">—</strong></div>
+              <div><span>Cross</span><strong id="crossPct">—</strong></div>
+              <div><span>Left</span><strong id="leftPct">—</strong></div>
+              <div><span>Rear</span><strong id="rearPct">—</strong></div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="section-title"><h3>Tire rollout</h3><span>inches</span></div>
+            <div id="rolloutGrid" class="corner-grid"></div>
+            <div class="metrics two"><div><span>Front stagger</span><strong id="frontStagger">—</strong></div><div><span>Rear stagger</span><strong id="rearStagger">—</strong></div></div>
+          </section>
+
+          <section class="panel">
+            <div class="section-title"><h3>Ride heights</h3><span>inches</span></div>
+            <div id="rideHeightGrid" class="corner-grid"></div>
+          </section>
+
+          <section class="panel">
+            <div class="section-title"><h3>Alignment</h3><span>degrees / inches</span></div>
+            <div class="field-grid">
+              <label>LF caster<input id="lfCaster" inputmode="decimal"></label><label>RF caster<input id="rfCaster" inputmode="decimal"></label>
+              <label>LF camber<input id="lfCamber" inputmode="decimal"></label><label>RF camber<input id="rfCamber" inputmode="decimal"></label>
+              <label>Front toe<input id="frontToe" inputmode="decimal"></label><label>Rear lead<input id="rearLead" inputmode="decimal"></label>
+            </div>
+          </section>
+
+          <section class="panel wide-panel">
+            <div class="section-title"><h3>Rear geometry & detailed notes</h3><span>Optional</span></div>
+            <div class="field-grid">
+              <label>Left bar<input id="leftBar" placeholder="Angle / holes"></label><label>Right bar<input id="rightBar" placeholder="Angle / holes"></label>
+              <label>J-bar<input id="jBar" placeholder="Frame / pinion"></label><label>Pull bar<input id="pullBar" placeholder="Setting"></label>
+            </div>
+            <label>Detailed notes<textarea id="detailNotes" rows="4"></textarea></label>
+          </section>
+        </div>
+      </section>
+
+      <section id="savedPage" class="page">
+        <div class="page-heading"><div><p class="eyebrow">YOUR CLOUD LIBRARY</p><h2>Saved Setups</h2></div><button id="refreshBtn" class="ghost" type="button">Refresh</button></div>
+        <div class="panel library-tools">
+          <label class="search-field">Search<input id="searchInput" type="search" placeholder="Track, setup, driver, car…"></label>
+          <label>Driver<select id="driverFilter"><option value="">All drivers</option></select></label>
+          <label>Car<select id="carFilter"><option value="">All cars</option></select></label>
+          <label class="file-button">Import backup<input id="importInput" type="file" accept="application/json,.json"></label>
+          <button id="exportBtn" class="ghost" type="button">Export my setups</button>
+        </div>
+        <div id="setupList" class="setup-list"></div>
+        <div id="emptyState" class="empty hidden"><div class="brand-mark small">MR</div><h3>No setups yet</h3><p>Create your first Quick Setup and save it to your account.</p><button class="primary" type="button" data-page="quick">Create setup</button></div>
+      </section>
+
+      <section id="profilesPage" class="page">
+        <div class="page-heading"><div><p class="eyebrow">THIS ACCOUNT</p><h2>Drivers & Cars</h2><p class="muted">Create separate profiles, then choose the driver and car for each race setup.</p></div></div>
+        <div class="profile-manager-grid">
+          <section class="panel">
+            <div class="section-title"><h3>Driver Profiles</h3><span>People</span></div>
+            <form id="driverForm" class="profile-form">
+              <input id="driverId" type="hidden">
+              <label>Driver name<input id="driverName" required placeholder="Full name"></label>
+              <label>Nickname<input id="driverNickname" placeholder="Optional"></label>
+              <label>Notes<textarea id="driverNotes" rows="2" placeholder="Optional notes"></textarea></label>
+              <div class="form-actions"><button id="driverSubmitBtn" class="primary" type="submit">Add driver</button><button id="cancelDriverEdit" class="ghost" type="button">Cancel edit</button></div>
+            </form>
+            <div id="driverList" class="profile-list"></div>
+          </section>
+          <section class="panel">
+            <div class="section-title"><h3>Car Profiles</h3><span>Race cars</span></div>
+            <form id="carForm" class="profile-form">
+              <input id="carId" type="hidden">
+              <div class="field-grid"><label>Car name<input id="carName" required placeholder="Example: Purple GRT"></label><label>Car #<input id="carNumber" placeholder="17"></label></div>
+              <div class="field-grid"><label>Chassis / year<input id="carChassis" placeholder="Example: 2022 GRT"></label><label>Class<input id="carClass" placeholder="Late Model"></label></div>
+              <label>Notes<textarea id="carNotes" rows="2" placeholder="Engine, package, or other identifier"></textarea></label>
+              <div class="form-actions"><button id="carSubmitBtn" class="primary" type="submit">Add car</button><button id="cancelCarEdit" class="ghost" type="button">Cancel edit</button></div>
+            </form>
+            <div id="carList" class="profile-list"></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="accountPage" class="page">
+        <div class="page-heading"><div><p class="eyebrow">ACCOUNT</p><h2>Account & Security</h2></div></div>
+        <div class="details-grid">
+          <section class="panel"><h3>Signed in as</h3><p id="accountEmail" class="account-email"></p><p class="muted">Your setups are stored in your account, not in this device's browser storage.</p><button id="sendResetBtn" class="ghost" type="button">Send password-reset email</button></section>
+          <section class="panel"><h3>Cloud safety</h3><ul class="check-list"><li>Each sign-in account has private drivers, cars, and setups</li><li>Private row-level access</li><li>Works across your devices</li><li>Manual JSON export includes profiles and setups</li></ul></section>
+          <section class="panel danger-panel"><h3>Delete account data</h3><p class="muted">This permanently removes all setups, driver profiles, and car profiles saved to this account. It does not delete the sign-in account itself.</p><button id="deleteAllBtn" class="danger" type="button">Delete all my racing data</button></section>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-btn active" type="button" data-page="quick"><span>⚡</span>Quick</button>
+      <button class="nav-btn" type="button" data-page="details"><span>🔧</span>Details</button>
+      <button class="nav-btn" type="button" data-page="saved"><span>☁️</span>Saved</button>
+      <button class="nav-btn" type="button" data-page="profiles"><span>🏎️</span>Profiles</button>
+      <button class="nav-btn" type="button" data-page="account"><span>👤</span>Account</button>
+    </nav>
+  </div>
+
+  <dialog id="confirmDialog">
+    <form method="dialog">
+      <h3 id="confirmTitle">Are you sure?</h3>
+      <p id="confirmMessage"></p>
+      <div class="dialog-actions"><button value="cancel" class="ghost">Cancel</button><button id="confirmActionBtn" value="confirm" class="danger">Delete</button></div>
+    </form>
+  </dialog>
+
+  <!-- Versioned URLs prevent an older PWA or browser cache from reusing the
+       placeholder configuration after config.js is updated on GitHub Pages. -->
+  <script src="config.js?v=20261211-3"></script>
+  <script type="module" src="app.js?v=20261211-3"></script>
+  <script src="chat.js?v=20261211-1" defer></script>
+</body>
+  <script src="bite-update.js"></script>
+</html>

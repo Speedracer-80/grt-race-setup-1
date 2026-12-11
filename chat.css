@@ -1,0 +1,353 @@
+/* Morris Racing Communication Page — purple, yellow, orange, and black */
+#morris-chat-root {
+  --chat-purple: #7c3aed;
+  --chat-purple-dark: #4c1d95;
+  --chat-yellow: #facc15;
+  --chat-orange: #f97316;
+  --chat-black: #08070b;
+  --chat-panel: #121018;
+  --chat-card: #1d1926;
+  --chat-line: rgba(250, 204, 21, 0.2);
+  --chat-text: #fffaf0;
+  --chat-muted: #c7bfcf;
+  position: relative;
+  z-index: 2147482000;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+#morris-chat-root *,
+#morris-chat-root *::before,
+#morris-chat-root *::after { box-sizing: border-box; }
+
+#morris-chat-root [hidden] { display: none !important; }
+#morris-chat-root .sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+#morris-chat-launcher {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  min-width: 88px;
+  min-height: 54px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border: 2px solid var(--chat-yellow);
+  border-radius: 999px;
+  color: #170b00;
+  background: linear-gradient(135deg, var(--chat-yellow), var(--chat-orange));
+  box-shadow: 0 16px 40px rgba(0,0,0,.45), 0 0 0 4px rgba(124,58,237,.25);
+  font: inherit;
+  font-weight: 900;
+  letter-spacing: .02em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#morris-chat-launcher:hover { transform: translateY(-2px); filter: saturate(1.12); }
+#morris-chat-launcher:focus-visible,
+#morris-chat-root button:focus-visible,
+#morris-chat-root select:focus-visible,
+#morris-chat-root textarea:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+.morris-chat-launcher-icon { font-size: 1.25rem; }
+.morris-chat-badge {
+  position: absolute;
+  top: -8px;
+  right: -5px;
+  min-width: 25px;
+  height: 25px;
+  padding: 0 6px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 99px;
+  color: #fff;
+  background: #dc2626;
+  font-size: .72rem;
+  line-height: 1;
+}
+
+.morris-chat-panel {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  color: var(--chat-text);
+  background:
+    radial-gradient(circle at 90% 0%, rgba(249,115,22,.22), transparent 28rem),
+    radial-gradient(circle at 0% 100%, rgba(124,58,237,.3), transparent 32rem),
+    var(--chat-black);
+  overflow: hidden;
+}
+
+.morris-chat-header {
+  min-height: 74px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: max(15px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 14px max(18px, env(safe-area-inset-left));
+  border-bottom: 1px solid var(--chat-line);
+  background: rgba(8,7,11,.92);
+  backdrop-filter: blur(16px);
+}
+
+.morris-chat-kicker {
+  margin: 0 0 2px;
+  color: var(--chat-yellow);
+  font-size: .7rem;
+  font-weight: 900;
+  letter-spacing: .18em;
+}
+
+.morris-chat-header h2 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.25rem, 3.5vw, 1.8rem);
+  line-height: 1.05;
+}
+
+.morris-chat-icon-button {
+  width: 48px;
+  height: 48px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 14px;
+  color: #fff;
+  background: var(--chat-card);
+  font-size: 2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.morris-chat-profile-bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 11px max(18px, env(safe-area-inset-right)) 11px max(18px, env(safe-area-inset-left));
+  border-bottom: 1px solid rgba(255,255,255,.08);
+  background: linear-gradient(90deg, rgba(124,58,237,.22), rgba(249,115,22,.12));
+}
+
+.morris-chat-profile-bar label { color: var(--chat-muted); font-size: .78rem; font-weight: 800; text-transform: uppercase; }
+.morris-chat-profile-bar select,
+.morris-chat-small-button {
+  min-height: 42px;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 11px;
+  color: #fff;
+  background: #201a2a;
+  font: inherit;
+  font-weight: 700;
+}
+.morris-chat-profile-bar select { width: 100%; padding: 0 36px 0 12px; }
+.morris-chat-small-button { padding: 0 13px; cursor: pointer; }
+.morris-chat-small-button:hover { border-color: var(--chat-yellow); }
+
+.morris-chat-status {
+  margin: 10px auto 0;
+  max-width: min(720px, calc(100% - 36px));
+  padding: 8px 12px;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 10px;
+  color: var(--chat-muted);
+  background: rgba(29,25,38,.92);
+  font-size: .84rem;
+  text-align: center;
+}
+.morris-chat-status[data-type="error"] { border-color: #fb7185; color: #fecdd3; background: rgba(136,19,55,.35); }
+.morris-chat-status[data-type="success"] { border-color: #4ade80; color: #bbf7d0; background: rgba(20,83,45,.42); }
+
+.morris-chat-messages {
+  width: min(900px, 100%);
+  min-height: 0;
+  margin: 0 auto;
+  padding: 20px max(16px, env(safe-area-inset-right)) 24px max(16px, env(safe-area-inset-left));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--chat-purple) transparent;
+}
+
+.morris-chat-empty {
+  min-height: 100%;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 40px 20px;
+  color: var(--chat-muted);
+  text-align: center;
+}
+.morris-chat-empty span { font-size: 3rem; }
+.morris-chat-empty strong { color: #fff; font-size: 1.2rem; }
+.morris-chat-empty p { max-width: 28rem; margin: 0; line-height: 1.5; }
+
+.morris-chat-message {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 10px;
+  margin: 0 0 16px;
+  animation: morris-chat-in .18s ease-out;
+}
+.morris-chat-message.is-mine { grid-template-columns: minmax(0, 1fr) 38px; }
+.morris-chat-message.is-mine .morris-chat-avatar { grid-column: 2; }
+.morris-chat-message.is-mine .morris-chat-message-content { grid-column: 1; grid-row: 1; justify-self: end; }
+
+@keyframes morris-chat-in {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.morris-chat-avatar {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 2px solid rgba(255,255,255,.7);
+  border-radius: 50%;
+  color: #fff;
+  background: var(--avatar-color, var(--chat-purple));
+  box-shadow: 0 6px 16px rgba(0,0,0,.3);
+  font-weight: 900;
+}
+
+.morris-chat-message-content { min-width: 0; max-width: min(78vw, 620px); }
+.morris-chat-message-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 4px 5px;
+  color: var(--chat-muted);
+  font-size: .76rem;
+}
+.morris-chat-message-meta strong { color: #fff; font-size: .82rem; }
+.morris-chat-message-meta time { white-space: nowrap; }
+
+.morris-chat-bubble {
+  padding: 11px 13px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 5px 16px 16px 16px;
+  color: var(--chat-text);
+  background: var(--chat-card);
+  box-shadow: 0 8px 24px rgba(0,0,0,.18);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.is-mine .morris-chat-bubble {
+  border-color: rgba(250,204,21,.32);
+  border-radius: 16px 5px 16px 16px;
+  color: #fff;
+  background: linear-gradient(135deg, var(--chat-purple-dark), #6d28d9);
+}
+
+.morris-chat-delete {
+  float: right;
+  margin: 5px 4px 0;
+  padding: 3px 6px;
+  border: 0;
+  color: #fda4af;
+  background: transparent;
+  font: inherit;
+  font-size: .72rem;
+  cursor: pointer;
+}
+.morris-chat-delete:hover { color: #fff; text-decoration: underline; }
+
+.morris-chat-composer {
+  padding: 12px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  border-top: 1px solid var(--chat-line);
+  background: rgba(8,7,11,.96);
+  backdrop-filter: blur(18px);
+}
+.morris-chat-composer > * { width: min(900px, 100%); margin-left: auto; margin-right: auto; }
+.morris-chat-composer textarea {
+  display: block;
+  min-height: 58px;
+  max-height: 140px;
+  resize: vertical;
+  padding: 12px 14px;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 14px;
+  color: #fff;
+  background: var(--chat-card);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.morris-chat-composer textarea::placeholder { color: #9e94aa; }
+.morris-chat-composer textarea:focus { border-color: var(--chat-yellow); }
+.morris-chat-composer textarea:disabled { opacity: .55; }
+.morris-chat-composer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+.morris-chat-composer-row span { color: var(--chat-muted); font-size: .75rem; }
+.morris-chat-composer-row button {
+  min-width: 106px;
+  min-height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  color: #160b00;
+  background: linear-gradient(135deg, var(--chat-yellow), var(--chat-orange));
+  font: inherit;
+  font-weight: 900;
+  cursor: pointer;
+}
+.morris-chat-composer-row button:disabled { opacity: .5; cursor: not-allowed; }
+
+html.morris-chat-open,
+html.morris-chat-open body { overflow: hidden !important; }
+
+@media (min-width: 760px) {
+  .morris-chat-panel {
+    inset: 28px;
+    border: 1px solid rgba(250,204,21,.35);
+    border-radius: 22px;
+    box-shadow: 0 35px 100px rgba(0,0,0,.65);
+  }
+  .morris-chat-open::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 2147481999;
+    background: rgba(0,0,0,.7);
+    backdrop-filter: blur(5px);
+  }
+}
+
+@media (max-width: 560px) {
+  #morris-chat-launcher { min-width: 58px; padding: 12px 16px; }
+  .morris-chat-launcher-label { display: none; }
+  .morris-chat-profile-bar { grid-template-columns: auto minmax(0, 1fr); }
+  .morris-chat-small-button { grid-column: 2; justify-self: end; min-height: 34px; }
+  .morris-chat-message-content { max-width: 80vw; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #morris-chat-root *, #morris-chat-root *::before, #morris-chat-root *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
