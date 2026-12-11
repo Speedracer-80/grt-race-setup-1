@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta name="my-race-tracker-version" content="2.1.1">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#6d28d9">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,6 +17,7 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="chat.css?v=20261211-4">
   <link rel="stylesheet" href="race-night-upgrades.css?v=2.0.1">
+  <link rel="stylesheet" href="compact-bottom-nav.css?v=2.1.1">
 </head>
 <body>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -104,7 +107,7 @@
           </section>
 
           <div class="sticky-save">
-            <button id="saveSetupBtn" class="primary big" type="submit">Save to my account</button>
+            <button id="saveSetupBtn" class="primary big" type="submit">Save Quick Setup to My Account</button>
             <button id="duplicateBtn" class="ghost hidden" type="button">Save as copy</button>
           </div>
         </form>
@@ -226,12 +229,13 @@
   <!-- Versioned URLs prevent an older PWA or browser cache from reusing the
        placeholder configuration after config.js is updated on GitHub Pages. -->
   <script src="config.js?v=20261211-3"></script>
-  <script src="setup-details-save.js?v=2.0.0"></script>
-  <script src="quick-sections.js?v=2.0.0"></script>
-  <script type="module" src="app.js?v=2.0.0"></script>
-  <script type="module" src="race-night-upgrades.js?v=2.0.0"></script>
+  <script src="setup-details-save.js?v=1.3.1"></script>
+  <script src="quick-sections.js?v=1.3.2"></script>
+  <script type="module" src="app.js?v=2.1.1"></script>
+  <script src="race-night-upgrades.js?v=2.0.1" defer></script>
+  <script src="quick-setup-save.js?v=2.1.1" defer></script>
   <script src="bite-update.js"></script>
   <script src="chat.js?v=20261211-4"></script>
-  <script src="pwa-register.js?v=1.0.0" defer></script>
+  <script src="pwa-register.js?v=2.1.1" defer></script>
 </body>
 </html>

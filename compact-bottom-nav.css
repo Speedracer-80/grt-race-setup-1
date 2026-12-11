@@ -1,0 +1,61 @@
+/* My Race Tracker v2.1.1 — compact seven-button mobile navigation */
+:root { --mrt-nav-count: 7; }
+
+#appView .bottom-nav,
+.app-shell .bottom-nav,
+nav.bottom-nav {
+  display: grid !important;
+  grid-template-columns: repeat(var(--mrt-nav-count), minmax(0, 1fr)) !important;
+  align-items: stretch !important;
+  gap: 2px !important;
+  padding: 4px 4px max(4px, env(safe-area-inset-bottom)) !important;
+  min-height: 0 !important;
+  overflow-x: hidden !important;
+}
+
+#appView .bottom-nav .nav-btn,
+.app-shell .bottom-nav .nav-btn,
+nav.bottom-nav .nav-btn,
+nav.bottom-nav button {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 42px !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 4px 1px !important;
+  border-radius: 8px !important;
+  font-size: 9.5px !important;
+  line-height: 1.05 !important;
+  letter-spacing: 0 !important;
+  white-space: normal !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  gap: 1px !important;
+}
+
+#appView .bottom-nav .nav-btn span,
+.app-shell .bottom-nav .nav-btn span,
+nav.bottom-nav .nav-btn span,
+nav.bottom-nav button span {
+  display: block !important;
+  margin: 0 auto 1px !important;
+  font-size: 15px !important;
+  line-height: 1 !important;
+}
+
+@media (max-width: 390px) {
+  #appView .bottom-nav,
+  .app-shell .bottom-nav,
+  nav.bottom-nav { gap: 1px !important; padding-left: 2px !important; padding-right: 2px !important; }
+
+  #appView .bottom-nav .nav-btn,
+  .app-shell .bottom-nav .nav-btn,
+  nav.bottom-nav .nav-btn,
+  nav.bottom-nav button { min-height: 39px !important; padding: 3px 0 !important; font-size: 8.25px !important; border-radius: 6px !important; }
+
+  #appView .bottom-nav .nav-btn span,
+  .app-shell .bottom-nav .nav-btn span,
+  nav.bottom-nav .nav-btn span,
+  nav.bottom-nav button span { font-size: 14px !important; }
+}
