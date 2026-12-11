@@ -1,21 +1,24 @@
-MORRIS RACING — START HERE
+MORRIS RACING v3 — DRIVER & CAR PROFILES
 
-This update adds:
-- Required account creation and login
-- Private cloud-saved setups
-- Purple, yellow, orange, and black colors
-- Quick Mode for gear, tires, tire pressure, springs, and shocks
+1. BACK UP THE LIVE APP
+   Log in and use Saved > Export my setups.
 
-BEFORE UPLOADING TO GITHUB
+2. UPGRADE SUPABASE
+   Run the complete supabase-driver-car-upgrade.sql file in Supabase SQL Editor.
 
-1. Back up setups from the old website using Saved > Backup all.
-2. Create a free project at https://supabase.com.
-3. In Supabase, open SQL Editor and run all of supabase-schema.sql.
-4. In Supabase Project Settings > API, copy the Project URL and anon/public key.
-5. Paste those two values into config.js.
-6. In Supabase Authentication > URL Configuration, enter your exact GitHub Pages website address as both the Site URL and an allowed Redirect URL.
-7. Upload all files from this folder to the main level of your GitHub Pages repository and commit them.
+3. PRESERVE config.js
+   Keep the working config.js already in the GitHub repository. This package includes only config.example.js so it will not overwrite the live Supabase values.
 
-After the website updates, create an account, log in, save a test setup, then log in on a second device to confirm it appears.
+4. PUBLISH
+   Upload all files and folders from this package to the GitHub Pages repository root and commit them.
 
-For complete instructions and security notes, open README.md.
+5. REFRESH THE IPAD APP
+   Close/reopen the Home Screen app. If needed, refresh once in Safari.
+
+6. CREATE PROFILES
+   Open Profiles, add your drivers, and add each race car separately.
+
+7. SAVE A TEST
+   Choose a driver and car in Quick Setup, enter Tires, Adjustments Made, and Race Notes, save, then confirm it appears under the correct track in Saved.
+
+Old setups are kept. Open each old setup, choose its driver and car, and save it to assign it.

@@ -1,139 +1,108 @@
-# Morris Racing — Account & Cloud Setup Edition
+# Morris Racing — Driver & Car Profiles Update (v3)
 
-This version requires each racer to create an account and log in. Setups are stored in that user's private cloud account rather than in browser `localStorage` on one device.
+This update lets one signed-in account manage multiple **driver profiles** and **car profiles**. Every setup is saved under the selected driver and car, while Supabase Row Level Security keeps all drivers, cars, and setups private to the signed-in account.
 
 ## What changed
 
-- Email/password account creation and login
-- Password-reset email
-- Required authentication before the setup screens open
-- Private cloud setup library per user
-- Save, update, copy, search, delete, import, and export
-- Automatic cloud save after changes to an already-saved setup
-- Fast Quick Mode: gear, tires/compounds, tire pressures, springs, shocks, and notes
-- Optional details: weights, percentages, rollout/stagger, ride heights, alignment, and rear geometry
-- Purple, yellow, orange, and black Morris Racing theme
-- Responsive iPad, phone, and computer layout
-- No setup records are written to browser `localStorage`
+- Separate driver profiles inside each account
+- Separate car profiles for multiple race cars
+- Required Driver and Car selectors on every newly saved setup
+- Profile management: add, edit, archive, and restore
+- Saved setups grouped alphabetically by track
+- Saved library filters for driver and car
+- Quick Setup now contains Tires, Adjustments Made, and Race Notes
+- Springs and shocks removed from the Quick Setup screen
+- Existing spring/shock values in older saved records are preserved when an old setup is opened and saved
+- JSON export/import now includes drivers, cars, and setups
+- Existing setups remain available and can be assigned by opening them, selecting a driver and car, and saving
 
-GitHub Pages can host the website, but it cannot provide account databases by itself. This package uses **Supabase** for account login and private cloud storage. A free Supabase project is enough to start.
+## Required one-time database upgrade
 
----
+The website files alone are not enough. Before using the new Profiles screen:
 
-## One-time cloud setup
-
-### 1. Create the Supabase project
-
-1. Go to <https://supabase.com> and create/sign in to an account.
-2. Select **New project**.
-3. Name it `Morris Racing`.
-4. Create a strong database password and keep it somewhere safe.
-5. Choose the closest region and create the project.
-
-### 2. Create the private setup table
-
-1. In the Supabase dashboard, open **SQL Editor**.
-2. Select **New query**.
-3. Open `supabase-schema.sql` from this package.
-4. Copy the whole file into the SQL Editor.
+1. Open the existing Supabase project.
+2. Go to **SQL Editor → New query**.
+3. Open `supabase-driver-car-upgrade.sql` from this package.
+4. Copy the entire file into the SQL Editor.
 5. Select **Run**.
 
-The SQL turns on Row Level Security. Each logged-in user can only read and change rows whose `user_id` matches that account.
+The script is safe to run on the existing project. It:
 
-### 3. Connect the website
+- creates private `drivers` and `cars` tables;
+- adds `driver_id` and `car_id` to `setups` without deleting old rows;
+- adds indexes and account-based Row Level Security policies; and
+- prevents a setup from linking to a driver or car owned by another account.
 
-1. In Supabase, open **Project Settings → API**.
-2. Copy the **Project URL**.
-3. Copy the **anon/public key** (or the newer publishable key if that is what the dashboard displays).
-4. Open `config.js` in a text editor.
-5. Replace the two placeholder values:
+`supabase-schema.sql` contains the same v3 schema and can be used for a new project.
 
-```js
-window.MORRIS_CONFIG = {
-  SUPABASE_URL: "https://YOUR-PROJECT.supabase.co",
-  SUPABASE_ANON_KEY: "YOUR-ANON-OR-PUBLISHABLE-KEY"
-};
-```
+## Publish the website update
 
-The anon/public key is intended to be used by a website. **Never** put a `service_role` key in this file.
+### Existing GitHub Pages site
 
-### 4. Allow the GitHub Pages address
+1. Keep the working `config.js` already in the repository. **Do not replace it with placeholder values.**
+2. Upload the contents of this package to the repository root.
+3. Commit the changes to the branch used by GitHub Pages.
+4. Wait for Pages to deploy.
+5. Close and reopen the Home Screen app on the iPad. If the old screen remains, refresh Safari once or remove and re-add the Home Screen icon.
 
-In Supabase:
+This package intentionally contains `config.example.js` instead of `config.js`, so uploading it does not overwrite the site's existing Supabase connection.
 
-1. Open **Authentication → URL Configuration**.
-2. Set **Site URL** to your exact live website address, for example:
-   `https://speedracer-80.github.io/grt-race-setup-1/`
-3. Add the same address under **Redirect URLs**.
-4. Save.
-5. Open **Authentication → Providers → Email** and confirm the Email provider is enabled.
+### New deployment
 
-You may leave **Confirm email** enabled for better account security. New users will need to select the link Supabase emails them before their first login.
+1. Rename `config.example.js` to `config.js`.
+2. Put the Supabase Project URL and publishable/anon key into `config.js`.
+3. Run `supabase-schema.sql` in Supabase.
+4. Set the Supabase Site URL and Redirect URL to the exact GitHub Pages address.
+5. Upload all website files to the repository root and enable GitHub Pages.
 
----
+Never place a Supabase `service_role` key in the website.
 
-## Publish the update on GitHub Pages
+## First-use flow
 
-### Preserve old setups first
+1. Log in.
+2. Open **Profiles**.
+3. Add at least one driver.
+4. Add each race car as a separate car profile.
+5. Open **Quick**, choose the driver and car, then enter the race setup.
+6. Save it to the account.
+7. Open **Saved** to see setups grouped by track and optionally filter by driver or car.
 
-Before replacing the old website, open the old version and use **Saved → Backup all**. The new version can upload that JSON backup into the signed-in account.
+Profiles can be archived instead of deleted so historical setup links remain intact.
 
-### Replace the website files
+## Existing setup migration
 
-1. Open the GitHub repository that publishes the website.
-2. Upload **all files inside this folder** to the repository's main level, including the `icons` folder.
-3. Make sure `index.html` is directly visible at the repository's top level.
-4. Commit the changes to `main`.
-5. In **Settings → Pages**, use **Deploy from a branch**, `main`, and `/ (root)`.
-6. Wait for the Pages deployment to finish, then refresh the website.
+Old setup rows are not changed or deleted by the SQL upgrade. They initially appear as **Unassigned driver** and **Unassigned car**.
 
-If the old version remains on an iPad, close it completely and reopen it. If needed, remove the old Home Screen icon and add the website to the Home Screen again.
+To assign one:
 
-### If the old repository no longer exists
+1. Open the setup from **Saved**.
+2. Choose its driver and car.
+3. Select **Save to my account**.
 
-Create a new public repository, upload these files at the main level, and enable GitHub Pages from `main` and `/ (root)`. Then update the Site URL and Redirect URL in Supabase to the new Pages address.
+## Backup behavior
 
----
+**Export my setups** now downloads one JSON file containing:
 
-## First-use test
+- `drivers`
+- `cars`
+- `setups`
 
-1. Open the live website in a private/incognito window.
-2. Select **Create account**.
-3. Enter an email and password.
-4. Confirm the email if confirmation is enabled.
-5. Log in.
-6. Create a setup and select **Save to my account**.
-7. Log out.
-8. Log in on a second browser or device.
-9. Open **Saved** and confirm the setup appears.
-10. Verify that a different account cannot see the first account's setup.
+Import recreates missing profiles and remaps setup links into the currently signed-in account. Older setup-only backups still import; if they do not contain profile names, assign their driver and car after import.
 
-## Import old backups
+## Privacy and isolation
 
-1. Log in to the new website.
-2. Open **Saved**.
-3. Select **Import backup**.
-4. Choose the JSON file created by the old website's **Backup all** button.
-5. Imported setups are written to the currently signed-in account.
-
-Because older packages may have used slightly different JSON layouts, check imported fields after upload. The importer preserves the original data object even when some old field names do not map to the newest Quick Mode controls.
-
-## Data and security notes
-
-- Setup records live in the Supabase database, tied to the authenticated user's ID.
-- The browser only keeps the temporary Supabase sign-in session required to remain logged in; it does not keep setup records in `localStorage`.
-- Row Level Security policies are in `supabase-schema.sql`.
-- The static website shell may be cached for faster loading, but account setup records are fetched from the cloud after login.
-- Internet access is required to log in and read or save cloud setups.
-- Use **Saved → Export my setups** periodically for an extra personal backup.
+- Every driver, car, and setup row carries the authenticated Supabase `user_id`.
+- Row Level Security limits reads and changes to rows owned by that account.
+- Setup policies verify that linked driver and car records belong to the same signed-in account.
+- Only the temporary sign-in session and the last selected profile IDs are stored in browser storage; setup records remain in Supabase.
 
 ## Package files
 
-- `index.html` — login screen and app pages
-- `styles.css` — responsive Morris Racing design
-- `app.js` — authentication, calculations, and cloud setup library
-- `config.js` — your Supabase connection values
-- `supabase-schema.sql` — private database table and access policies
-- `manifest.webmanifest` — iPad/Home Screen app information
-- `service-worker.js` — website-shell cache
-- `icons/` — Morris Racing app icons
+- `index.html` — updated account app UI
+- `styles.css` — iPad/phone/computer layout, profile manager, and track groups
+- `app.js` — authentication, profiles, setup storage, grouping, filters, import/export
+- `supabase-driver-car-upgrade.sql` — upgrade for the existing database
+- `supabase-schema.sql` — complete v3 schema for a new database
+- `config.example.js` — connection template; preserve the live site's `config.js`
+- `service-worker.js` — v3 website-shell cache
+- `manifest.webmanifest` and `icons/` — Home Screen app assets

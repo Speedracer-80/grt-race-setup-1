@@ -166,17 +166,36 @@ function createCloudClient(baseUrl, anonKey) {
         return { error: null };
       }
     },
-    async listSetups() { return rest("setups?select=*&order=updated_at.desc"); },
-    async insertSetups(records) { return rest("setups", { method: "POST", body: records, headers: { Prefer: "return=representation" } }); },
-    async updateSetup(id, record) { return rest(`setups?id=eq.${encodeURIComponent(id)}&select=*`, { method: "PATCH", body: record, headers: { Prefer: "return=representation" } }); },
+    async listSetups() { return rest("setups?select=*,driver:drivers(id,name,nickname,active),car:cars(id,name,car_number,chassis,class_name,active)&order=updated_at.desc"); },
+    async insertSetups(records) { return rest("setups?select=*,driver:drivers(id,name,nickname,active),car:cars(id,name,car_number,chassis,class_name,active)", { method: "POST", body: records, headers: { Prefer: "return=representation" } }); },
+    async updateSetup(id, record) { return rest(`setups?id=eq.${encodeURIComponent(id)}&select=*,driver:drivers(id,name,nickname,active),car:cars(id,name,car_number,chassis,class_name,active)`, { method: "PATCH", body: record, headers: { Prefer: "return=representation" } }); },
     async deleteSetup(id) { return rest(`setups?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }); },
-    async deleteAll(userId) { return rest(`setups?user_id=eq.${encodeURIComponent(userId)}`, { method: "DELETE" }); }
+    async listDrivers() { return rest("drivers?select=*&order=active.desc,name.asc"); },
+    async insertDriver(record) { return rest("drivers", { method: "POST", body: record, headers: { Prefer: "return=representation" } }); },
+    async updateDriver(id, record) { return rest(`drivers?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: record, headers: { Prefer: "return=representation" } }); },
+    async listCars() { return rest("cars?select=*&order=active.desc,name.asc"); },
+    async insertCar(record) { return rest("cars", { method: "POST", body: record, headers: { Prefer: "return=representation" } }); },
+    async updateCar(id, record) { return rest(`cars?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: record, headers: { Prefer: "return=representation" } }); },
+    async deleteAllSetups(userId) { return rest(`setups?user_id=eq.${encodeURIComponent(userId)}`, { method: "DELETE" }); },
+    async deleteAllDrivers(userId) { return rest(`drivers?user_id=eq.${encodeURIComponent(userId)}`, { method: "DELETE" }); },
+    async deleteAllCars(userId) { return rest(`cars?user_id=eq.${encodeURIComponent(userId)}`, { method: "DELETE" }); }
   };
 }
 
 const db = configured ? createCloudClient(config.SUPABASE_URL, config.SUPABASE_ANON_KEY) : null;
 
-const state = { session: null, setups: [], currentId: null, autosaveTimer: null, toastTimer: null };
+const state = {
+  session: null,
+  setups: [],
+  drivers: [],
+  cars: [],
+  currentId: null,
+  currentData: null,
+  activeDriverId: null,
+  activeCarId: null,
+  autosaveTimer: null,
+  toastTimer: null
+};
 
 function escapeHtml(value = "") {
   return String(value).replace(/[&<>'"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[char]));
@@ -215,16 +234,6 @@ function buildCornerFields() {
       <label>Cold PSI<input id="${c.toLowerCase()}Pressure" type="number" inputmode="decimal" step="0.1"></label>
     </div></div>`).join("");
 
-  $("springsQuick").innerHTML = corners.map(c => `
-    <div class="corner-box"><strong>${c}</strong><div class="corner-fields one">
-      <label>Spring<input id="${c.toLowerCase()}Spring" type="number" inputmode="numeric" step="1"></label>
-    </div></div>`).join("");
-
-  $("shocksQuick").innerHTML = corners.map(c => `
-    <div class="corner-box"><strong>${c}</strong><div class="corner-fields one">
-      <label>Shock<input id="${c.toLowerCase()}Shock" placeholder="Example: 3/5"></label>
-    </div></div>`).join("");
-
   $("weightsGrid").innerHTML = corners.map(c => `
     <div class="corner-box"><strong>${c}</strong><div class="corner-fields one">
       <label>Weight<input id="${c.toLowerCase()}Weight" type="number" inputmode="decimal" step="0.1"></label>
@@ -245,23 +254,30 @@ const value = (id) => $(id)?.value?.trim?.() ?? "";
 const setValue = (id, val) => { if ($(id)) $(id).value = val ?? ""; };
 
 function collectData() {
+  const existing = state.currentData && typeof state.currentData === "object" ? JSON.parse(JSON.stringify(state.currentData)) : {};
   const data = {
+    ...existing,
     gear: value("gear"),
+    adjustmentsMade: value("adjustmentsMade"),
     quickNotes: value("quickNotes"),
     detailNotes: value("detailNotes"),
     alignment: {
+      ...(existing.alignment || {}),
       lfCaster: value("lfCaster"), rfCaster: value("rfCaster"),
       lfCamber: value("lfCamber"), rfCamber: value("rfCamber"),
       frontToe: value("frontToe"), rearLead: value("rearLead")
     },
-    geometry: { leftBar: value("leftBar"), rightBar: value("rightBar"), jBar: value("jBar"), pullBar: value("pullBar") },
-    tires: {}, springs: {}, shocks: {}, weights: {}, rollout: {}, rideHeights: {}
+    geometry: { ...(existing.geometry || {}), leftBar: value("leftBar"), rightBar: value("rightBar"), jBar: value("jBar"), pullBar: value("pullBar") },
+    tires: { ...(existing.tires || {}) },
+    springs: { ...(existing.springs || {}) },
+    shocks: { ...(existing.shocks || {}) },
+    weights: { ...(existing.weights || {}) },
+    rollout: { ...(existing.rollout || {}) },
+    rideHeights: { ...(existing.rideHeights || {}) }
   };
   corners.forEach(c => {
     const k = c.toLowerCase();
     data.tires[k] = { compound: value(`${k}Compound`), pressure: value(`${k}Pressure`) };
-    data.springs[k] = value(`${k}Spring`);
-    data.shocks[k] = value(`${k}Shock`);
     data.weights[k] = value(`${k}Weight`);
     data.rollout[k] = value(`${k}Rollout`);
     data.rideHeights[k] = value(`${k}RideHeight`);
@@ -272,23 +288,64 @@ function collectData() {
 function collectRecord() {
   const name = value("setupName");
   if (!name) throw new Error("Give this setup a name first.");
+  const driverId = value("driverSelect");
+  const carId = value("carSelect");
+  if (!driverId) throw new Error("Choose a driver profile first.");
+  if (!carId) throw new Error("Choose a car profile first.");
+  const driver = state.drivers.find(item => item.id === driverId);
+  const car = state.cars.find(item => item.id === carId);
+  const data = collectData();
+  data.profile = {
+    driverName: driver?.name || "",
+    driverNickname: driver?.nickname || "",
+    carName: car?.name || "",
+    carNumber: car?.car_number || "",
+    chassis: car?.chassis || "",
+    className: car?.class_name || ""
+  };
+  state.activeDriverId = driverId;
+  state.activeCarId = carId;
+  saveProfilePreference();
   return {
     user_id: state.session.user.id,
+    driver_id: driverId,
+    car_id: carId,
     name,
     track: value("track"),
     setup_date: value("setupDate") || null,
     session: value("session"),
     track_condition: value("trackCondition"),
-    data: collectData(),
+    data,
     updated_at: new Date().toISOString()
   };
 }
 
+function profilePreferenceKey() {
+  return state.session?.user?.id ? `morris-racing-active-profiles:${state.session.user.id}` : "";
+}
+
+function saveProfilePreference() {
+  const key = profilePreferenceKey();
+  if (!key) return;
+  localStorage.setItem(key, JSON.stringify({ driverId: state.activeDriverId, carId: state.activeCarId }));
+}
+
+function readProfilePreference() {
+  const key = profilePreferenceKey();
+  if (!key) return {};
+  try { return JSON.parse(localStorage.getItem(key) || "{}"); }
+  catch { return {}; }
+}
+
 function clearForm() {
   state.currentId = null;
+  state.currentData = null;
   $("setupForm").reset();
   setValue("setupId", "");
   setValue("setupDate", new Date().toISOString().slice(0, 10));
+  renderProfileSelectors();
+  setValue("driverSelect", state.activeDriverId || "");
+  setValue("carSelect", state.activeCarId || "");
   $("duplicateBtn").classList.add("hidden");
   calculateMetrics();
   setSync("New setup — not saved", true);
@@ -297,13 +354,20 @@ function clearForm() {
 function loadRecord(record) {
   const d = record.data || {};
   state.currentId = record.id;
+  state.currentData = JSON.parse(JSON.stringify(d));
   setValue("setupId", record.id);
   setValue("setupName", record.name);
+  setValue("driverSelect", record.driver_id || "");
+  setValue("carSelect", record.car_id || "");
+  state.activeDriverId = record.driver_id || state.activeDriverId;
+  state.activeCarId = record.car_id || state.activeCarId;
+  saveProfilePreference();
   setValue("track", record.track);
   setValue("setupDate", record.setup_date);
   setValue("session", record.session || "Practice");
   setValue("trackCondition", record.track_condition);
   setValue("gear", d.gear);
+  setValue("adjustmentsMade", d.adjustmentsMade || d.adjustments || "");
   setValue("quickNotes", d.quickNotes);
   setValue("detailNotes", d.detailNotes);
   const alignment = d.alignment || {};
@@ -350,26 +414,104 @@ function switchPage(page) {
   document.querySelectorAll(".page").forEach(el => el.classList.toggle("active", el.id === `${page}Page`));
   document.querySelectorAll(".nav-btn").forEach(el => el.classList.toggle("active", el.dataset.page === page));
   if (page === "saved") renderSetups();
+  if (page === "profiles") renderProfiles();
   window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function driverLabel(driver) {
+  if (!driver) return "Unassigned driver";
+  return driver.nickname ? `${driver.name} (${driver.nickname})` : driver.name;
+}
+
+function carLabel(car) {
+  if (!car) return "Unassigned car";
+  return [car.car_number ? `#${car.car_number}` : "", car.name].filter(Boolean).join(" — ");
+}
+
+function setupDriver(setup) {
+  return setup.driver || state.drivers.find(item => item.id === setup.driver_id) || (setup.data?.profile?.driverName ? { name: setup.data.profile.driverName, nickname: setup.data.profile.driverNickname } : null);
+}
+
+function setupCar(setup) {
+  return setup.car || state.cars.find(item => item.id === setup.car_id) || (setup.data?.profile?.carName ? { name: setup.data.profile.carName, car_number: setup.data.profile.carNumber } : null);
+}
+
+function renderProfileSelectors() {
+  const currentDriver = value("driverSelect") || state.activeDriverId || "";
+  const currentCar = value("carSelect") || state.activeCarId || "";
+  const driverOptions = state.drivers.filter(d => d.active || d.id === currentDriver).map(d => `<option value="${d.id}">${escapeHtml(driverLabel(d))}${d.active ? "" : " (archived)"}</option>`).join("");
+  const carOptions = state.cars.filter(c => c.active || c.id === currentCar).map(c => `<option value="${c.id}">${escapeHtml(carLabel(c))}${c.active ? "" : " (archived)"}</option>`).join("");
+  $("driverSelect").innerHTML = `<option value="">Choose driver…</option>${driverOptions}`;
+  $("carSelect").innerHTML = `<option value="">Choose car…</option>${carOptions}`;
+  $("driverFilter").innerHTML = `<option value="">All drivers</option>${state.drivers.map(d => `<option value="${d.id}">${escapeHtml(driverLabel(d))}</option>`).join("")}`;
+  $("carFilter").innerHTML = `<option value="">All cars</option>${state.cars.map(c => `<option value="${c.id}">${escapeHtml(carLabel(c))}</option>`).join("")}`;
+  setValue("driverSelect", currentDriver);
+  setValue("carSelect", currentCar);
 }
 
 function renderSetups() {
   const q = value("searchInput").toLowerCase();
-  const matches = state.setups.filter(s => [s.name, s.track, s.session, s.track_condition, s.data?.gear].join(" ").toLowerCase().includes(q));
+  const driverFilter = value("driverFilter");
+  const carFilter = value("carFilter");
+  const matches = state.setups.filter(s => {
+    const driver = setupDriver(s);
+    const car = setupCar(s);
+    const searchable = [s.name, s.track, s.session, s.track_condition, s.data?.gear, driverLabel(driver), carLabel(car)].join(" ").toLowerCase();
+    return searchable.includes(q) && (!driverFilter || s.driver_id === driverFilter) && (!carFilter || s.car_id === carFilter);
+  });
   $("emptyState").classList.toggle("hidden", matches.length !== 0);
-  $("setupList").innerHTML = matches.map(s => {
+  const groups = new Map();
+  matches.forEach(setup => {
+    const track = setup.track?.trim() || "No track listed";
+    if (!groups.has(track)) groups.set(track, []);
+    groups.get(track).push(setup);
+  });
+  const sortedGroups = [...groups.entries()].sort(([a], [b]) => {
+    if (a === "No track listed") return 1;
+    if (b === "No track listed") return -1;
+    return a.localeCompare(b, undefined, { sensitivity: "base" });
+  });
+  const renderCard = s => {
     const date = s.setup_date ? new Date(`${s.setup_date}T12:00:00`).toLocaleDateString() : "No date";
     return `<article class="setup-card">
-      <div class="setup-card-head"><h3>${escapeHtml(s.name)}</h3><p>${escapeHtml(s.track || "No track")} · ${escapeHtml(date)}</p>
+      <div class="setup-card-head"><h3>${escapeHtml(s.name)}</h3><p>${escapeHtml(date)}</p>
+      <p class="profile-line"><strong>${escapeHtml(driverLabel(setupDriver(s)))}</strong> · ${escapeHtml(carLabel(setupCar(s)))}</p>
       <div class="setup-card-tags"><span class="tag">${escapeHtml(s.session || "Setup")}</span>${s.track_condition ? `<span class="tag">${escapeHtml(s.track_condition)}</span>` : ""}${s.data?.gear ? `<span class="tag">Gear ${escapeHtml(s.data.gear)}</span>` : ""}</div></div>
       <div class="setup-card-actions"><button type="button" data-open="${s.id}">Open</button><button type="button" data-copy="${s.id}">Copy</button><button type="button" data-delete="${s.id}" aria-label="Delete ${escapeHtml(s.name)}">×</button></div>
     </article>`;
-  }).join("");
+  };
+  $("setupList").innerHTML = sortedGroups.map(([track, setups]) => `<section class="track-group"><div class="track-group-heading"><div><p class="eyebrow">TRACK</p><h3>${escapeHtml(track)}</h3></div><span>${setups.length} setup${setups.length === 1 ? "" : "s"}</span></div><div class="track-group-grid">${setups.map(renderCard).join("")}</div></section>`).join("");
+}
+
+async function loadAccountData() {
+  if (!state.session) return;
+  setSync("Loading drivers, cars, and setups…", true);
+  try {
+    const [drivers, cars, setups] = await Promise.all([db.listDrivers(), db.listCars(), db.listSetups()]);
+    state.drivers = drivers || [];
+    state.cars = cars || [];
+    state.setups = setups || [];
+    const preference = readProfilePreference();
+    state.activeDriverId = state.drivers.some(d => d.id === preference.driverId && d.active) ? preference.driverId : state.drivers.find(d => d.active)?.id || null;
+    state.activeCarId = state.cars.some(c => c.id === preference.carId && c.active) ? preference.carId : state.cars.find(c => c.active)?.id || null;
+    renderProfileSelectors();
+    setValue("driverSelect", state.activeDriverId || "");
+    setValue("carSelect", state.activeCarId || "");
+    renderProfiles();
+    renderSetups();
+    setSync("Cloud synced");
+    if (!state.drivers.some(d => d.active) || !state.cars.some(c => c.active)) {
+      toast("Add at least one driver and one car profile before saving a setup.", "error");
+      switchPage("profiles");
+    }
+  } catch (error) {
+    setSync("Cloud error", true);
+    toast(error.message, "error");
+  }
 }
 
 async function loadSetups() {
   if (!state.session) return;
-  setSync("Loading cloud setups…", true);
   try {
     state.setups = await db.listSetups() || [];
     renderSetups();
@@ -378,6 +520,81 @@ async function loadSetups() {
     setSync("Cloud error", true);
     toast(error.message, "error");
   }
+}
+
+function renderProfiles() {
+  const renderDriver = d => `<article class="profile-card ${d.active ? "" : "archived"}"><div><h4>${escapeHtml(driverLabel(d))}</h4>${d.notes ? `<p>${escapeHtml(d.notes)}</p>` : ""}<span>${d.active ? "Active" : "Archived"}</span></div><div class="profile-actions"><button type="button" data-edit-driver="${d.id}">Edit</button><button type="button" data-toggle-driver="${d.id}">${d.active ? "Archive" : "Restore"}</button></div></article>`;
+  const renderCar = c => `<article class="profile-card ${c.active ? "" : "archived"}"><div><h4>${escapeHtml(carLabel(c))}</h4><p>${escapeHtml([c.chassis, c.class_name].filter(Boolean).join(" · ") || c.notes || "No details")}</p><span>${c.active ? "Active" : "Archived"}</span></div><div class="profile-actions"><button type="button" data-edit-car="${c.id}">Edit</button><button type="button" data-toggle-car="${c.id}">${c.active ? "Archive" : "Restore"}</button></div></article>`;
+  $("driverList").innerHTML = state.drivers.map(renderDriver).join("") || '<p class="muted">No driver profiles yet.</p>';
+  $("carList").innerHTML = state.cars.map(renderCar).join("") || '<p class="muted">No car profiles yet.</p>';
+}
+
+async function saveDriver(event) {
+  event.preventDefault();
+  const id = value("driverId");
+  const record = { user_id: state.session.user.id, name: value("driverName"), nickname: value("driverNickname"), notes: value("driverNotes"), active: true, updated_at: new Date().toISOString() };
+  if (!record.name) return toast("Enter the driver's name.", "error");
+  try {
+    const data = id ? await db.updateDriver(id, record) : await db.insertDriver(record);
+    const saved = Array.isArray(data) ? data[0] : data;
+    const index = state.drivers.findIndex(d => d.id === saved.id);
+    if (index >= 0) state.drivers[index] = saved; else state.drivers.push(saved);
+    state.drivers.sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name));
+    state.activeDriverId = saved.id;
+    $("driverForm").reset(); setValue("driverId", ""); $("driverSubmitBtn").textContent = "Add driver";
+    renderProfileSelectors(); setValue("driverSelect", saved.id); renderProfiles(); saveProfilePreference();
+    toast(id ? "Driver updated." : "Driver added to this account.", "success");
+  } catch (error) { toast(error.message, "error"); }
+}
+
+async function saveCar(event) {
+  event.preventDefault();
+  const id = value("carId");
+  const record = { user_id: state.session.user.id, name: value("carName"), car_number: value("carNumber"), chassis: value("carChassis"), class_name: value("carClass"), notes: value("carNotes"), active: true, updated_at: new Date().toISOString() };
+  if (!record.name) return toast("Enter a car name.", "error");
+  try {
+    const data = id ? await db.updateCar(id, record) : await db.insertCar(record);
+    const saved = Array.isArray(data) ? data[0] : data;
+    const index = state.cars.findIndex(c => c.id === saved.id);
+    if (index >= 0) state.cars[index] = saved; else state.cars.push(saved);
+    state.cars.sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name));
+    state.activeCarId = saved.id;
+    $("carForm").reset(); setValue("carId", ""); $("carSubmitBtn").textContent = "Add car";
+    renderProfileSelectors(); setValue("carSelect", saved.id); renderProfiles(); saveProfilePreference();
+    toast(id ? "Car updated." : "Car added to this account.", "success");
+  } catch (error) { toast(error.message, "error"); }
+}
+
+function editDriver(id) {
+  const d = state.drivers.find(item => item.id === id); if (!d) return;
+  setValue("driverId", d.id); setValue("driverName", d.name); setValue("driverNickname", d.nickname); setValue("driverNotes", d.notes);
+  $("driverSubmitBtn").textContent = "Save driver"; $("driverName").focus();
+}
+
+function editCar(id) {
+  const c = state.cars.find(item => item.id === id); if (!c) return;
+  setValue("carId", c.id); setValue("carName", c.name); setValue("carNumber", c.car_number); setValue("carChassis", c.chassis); setValue("carClass", c.class_name); setValue("carNotes", c.notes);
+  $("carSubmitBtn").textContent = "Save car"; $("carName").focus();
+}
+
+async function toggleDriver(id) {
+  const item = state.drivers.find(d => d.id === id); if (!item) return;
+  try {
+    const data = await db.updateDriver(id, { active: !item.active, updated_at: new Date().toISOString() });
+    Object.assign(item, Array.isArray(data) ? data[0] : data);
+    if (!item.active && state.activeDriverId === id) state.activeDriverId = state.drivers.find(d => d.active)?.id || null;
+    renderProfileSelectors(); renderProfiles(); renderSetups(); saveProfilePreference();
+  } catch (error) { toast(error.message, "error"); }
+}
+
+async function toggleCar(id) {
+  const item = state.cars.find(c => c.id === id); if (!item) return;
+  try {
+    const data = await db.updateCar(id, { active: !item.active, updated_at: new Date().toISOString() });
+    Object.assign(item, Array.isArray(data) ? data[0] : data);
+    if (!item.active && state.activeCarId === id) state.activeCarId = state.cars.find(c => c.active)?.id || null;
+    renderProfileSelectors(); renderProfiles(); renderSetups(); saveProfilePreference();
+  } catch (error) { toast(error.message, "error"); }
 }
 
 async function saveSetup({ copy = false, quiet = false } = {}) {
@@ -406,6 +623,7 @@ async function saveSetup({ copy = false, quiet = false } = {}) {
   }
   if (!quiet) setBusy(button, false);
   state.currentId = saved.id;
+  state.currentData = JSON.parse(JSON.stringify(saved.data || record.data || {}));
   setValue("setupId", saved.id);
   if (copy) setValue("setupName", saved.name);
   $("duplicateBtn").classList.remove("hidden");
@@ -454,13 +672,18 @@ function showApp(session) {
   $("userEmail").textContent = session.user.email;
   $("accountEmail").textContent = session.user.email;
   clearForm();
-  loadSetups();
+  loadAccountData();
 }
 
 function showAuth() {
   state.session = null;
   state.setups = [];
+  state.drivers = [];
+  state.cars = [];
   state.currentId = null;
+  state.currentData = null;
+  state.activeDriverId = null;
+  state.activeCarId = null;
   $("appView").classList.add("hidden");
   $("authView").classList.remove("hidden");
 }
@@ -497,10 +720,16 @@ async function sendPasswordReset(email) {
   if (error) toast(error.message, "error"); else toast("Password-reset email sent.", "success");
 }
 
-function normalizeImport(item, index) {
+function normalizeImport(item, index, driverMap = new Map(), carMap = new Map()) {
   const raw = item?.data && typeof item.data === "object" ? item.data : item || {};
+  const driverName = item.driver?.name || raw.profile?.driverName || raw.driver || raw.driverName || "";
+  const carName = item.car?.name || raw.profile?.carName || raw.car || raw.carName || "";
+  const driverId = driverMap.get(item.driver_id) || state.drivers.find(d => d.name.toLowerCase() === String(driverName).toLowerCase())?.id || state.activeDriverId || null;
+  const carId = carMap.get(item.car_id) || state.cars.find(c => c.name.toLowerCase() === String(carName).toLowerCase())?.id || state.activeCarId || null;
   return {
     user_id: state.session.user.id,
+    driver_id: driverId,
+    car_id: carId,
     name: item.name || raw.name || raw.setupName || `Imported setup ${index + 1}`,
     track: item.track || raw.track || "",
     setup_date: item.setup_date || raw.setup_date || raw.date || null,
@@ -516,18 +745,38 @@ async function importBackup(file) {
   try {
     const parsed = JSON.parse(await file.text());
     const list = Array.isArray(parsed) ? parsed : Array.isArray(parsed.setups) ? parsed.setups : [parsed];
-    const records = list.map(normalizeImport);
-    const data = await db.insertSetups(records);
+    const driverMap = new Map();
+    const carMap = new Map();
+    if (Array.isArray(parsed.drivers) && parsed.drivers.length) {
+      for (const old of parsed.drivers) {
+        const existing = state.drivers.find(d => d.name.toLowerCase() === String(old.name || "").toLowerCase());
+        if (existing) { driverMap.set(old.id, existing.id); continue; }
+        const inserted = await db.insertDriver({ user_id: state.session.user.id, name: old.name || "Imported driver", nickname: old.nickname || "", notes: old.notes || "", active: old.active !== false, updated_at: new Date().toISOString() });
+        const saved = Array.isArray(inserted) ? inserted[0] : inserted; state.drivers.push(saved); driverMap.set(old.id, saved.id);
+      }
+    }
+    if (Array.isArray(parsed.cars) && parsed.cars.length) {
+      for (const old of parsed.cars) {
+        const existing = state.cars.find(c => c.name.toLowerCase() === String(old.name || "").toLowerCase() && String(c.car_number || "") === String(old.car_number || ""));
+        if (existing) { carMap.set(old.id, existing.id); continue; }
+        const inserted = await db.insertCar({ user_id: state.session.user.id, name: old.name || "Imported car", car_number: old.car_number || "", chassis: old.chassis || "", class_name: old.class_name || "", notes: old.notes || "", active: old.active !== false, updated_at: new Date().toISOString() });
+        const saved = Array.isArray(inserted) ? inserted[0] : inserted; state.cars.push(saved); carMap.set(old.id, saved.id);
+      }
+    }
+    const records = list.map((item, index) => normalizeImport(item, index, driverMap, carMap));
+    const data = records.length ? await db.insertSetups(records) : [];
     state.setups.unshift(...data);
-    renderSetups();
-    toast(`${data.length} setup${data.length === 1 ? "" : "s"} imported to your account.`, "success");
+    renderProfileSelectors(); renderProfiles(); renderSetups();
+    toast(`${data.length} setup${data.length === 1 ? "" : "s"} imported with account profiles.`, "success");
   } catch (error) { toast(`Import failed: ${error.message}`, "error"); }
   $("importInput").value = "";
 }
 
 function exportBackup() {
   const safe = state.setups.map(({ user_id, ...rest }) => rest);
-  const blob = new Blob([JSON.stringify({ app: "Morris Racing", exported_at: new Date().toISOString(), setups: safe }, null, 2)], { type: "application/json" });
+  const drivers = state.drivers.map(({ user_id, ...rest }) => rest);
+  const cars = state.cars.map(({ user_id, ...rest }) => rest);
+  const blob = new Blob([JSON.stringify({ app: "Morris Racing", version: 3, exported_at: new Date().toISOString(), drivers, cars, setups: safe }, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -551,10 +800,20 @@ function bindEvents() {
   $("setupForm").addEventListener("submit", event => { event.preventDefault(); saveSetup(); });
   $("setupForm").addEventListener("input", queueAutosave);
   $("detailsPage").addEventListener("input", queueAutosave);
+  $("driverSelect").addEventListener("change", () => { state.activeDriverId = value("driverSelect") || null; saveProfilePreference(); queueAutosave(); });
+  $("carSelect").addEventListener("change", () => { state.activeCarId = value("carSelect") || null; saveProfilePreference(); queueAutosave(); });
+  $("driverForm").addEventListener("submit", saveDriver);
+  $("carForm").addEventListener("submit", saveCar);
+  $("cancelDriverEdit").addEventListener("click", () => { $("driverForm").reset(); setValue("driverId", ""); $("driverSubmitBtn").textContent = "Add driver"; });
+  $("cancelCarEdit").addEventListener("click", () => { $("carForm").reset(); setValue("carId", ""); $("carSubmitBtn").textContent = "Add car"; });
+  $("driverList").addEventListener("click", event => { if (event.target.dataset.editDriver) editDriver(event.target.dataset.editDriver); if (event.target.dataset.toggleDriver) toggleDriver(event.target.dataset.toggleDriver); });
+  $("carList").addEventListener("click", event => { if (event.target.dataset.editCar) editCar(event.target.dataset.editCar); if (event.target.dataset.toggleCar) toggleCar(event.target.dataset.toggleCar); });
   $("newSetupBtn").addEventListener("click", clearForm);
   $("duplicateBtn").addEventListener("click", () => saveSetup({ copy: true }));
-  $("refreshBtn").addEventListener("click", loadSetups);
+  $("refreshBtn").addEventListener("click", loadAccountData);
   $("searchInput").addEventListener("input", renderSetups);
+  $("driverFilter").addEventListener("change", renderSetups);
+  $("carFilter").addEventListener("change", renderSetups);
   $("importInput").addEventListener("change", event => importBackup(event.target.files[0]));
   $("exportBtn").addEventListener("click", exportBackup);
   $("setupList").addEventListener("click", event => {
@@ -566,14 +825,23 @@ function bindEvents() {
     if (deleteId) deleteSetup(deleteId);
   });
   $("deleteAllBtn").addEventListener("click", async () => {
-    const ok = await confirmAction("Delete all setups?", "This permanently deletes every setup in your account. This cannot be undone.");
+    const ok = await confirmAction("Delete all racing data?", "This permanently deletes every setup, driver profile, and car profile in your account. This cannot be undone.");
     if (!ok) return;
-    try { await db.deleteAll(state.session.user.id); }
-    catch (error) { return toast(error.message, "error"); }
+    try {
+      await db.deleteAllSetups(state.session.user.id);
+      await db.deleteAllDrivers(state.session.user.id);
+      await db.deleteAllCars(state.session.user.id);
+    } catch (error) { return toast(error.message, "error"); }
     state.setups = [];
+    state.drivers = [];
+    state.cars = [];
+    state.activeDriverId = null;
+    state.activeCarId = null;
     clearForm();
+    renderProfileSelectors();
+    renderProfiles();
     renderSetups();
-    toast("All setup data deleted.", "success");
+    toast("All setup, driver, and car data deleted.", "success");
   });
 }
 
@@ -584,7 +852,7 @@ async function init() {
   // assets. The worker deliberately never caches config.js.
   if ("serviceWorker" in navigator) {
     try {
-      const registration = await navigator.serviceWorker.register("service-worker.js?v=20261210-2");
+      const registration = await navigator.serviceWorker.register("service-worker.js?v=20261211-3");
       await registration.update();
     } catch { /* The website still works without offline support. */ }
   }

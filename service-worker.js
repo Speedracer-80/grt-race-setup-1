@@ -1,7 +1,7 @@
-const CACHE = "morris-racing-account-v2";
+const CACHE = "morris-racing-account-v3";
 // config.js is intentionally excluded: it contains deployment-specific values
 // and must never be replaced by the original placeholder copy from a PWA cache.
-const APP_FILES = ["./", "./index.html", "./styles.css", "./app.js?v=20261210-2", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png"];
+const APP_FILES = ["./", "./index.html", "./styles.css", "./app.js?v=20261211-3", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png"];
 self.addEventListener("install", event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(APP_FILES)).then(() => self.skipWaiting())));
 self.addEventListener("activate", event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", event => {
