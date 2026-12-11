@@ -4,7 +4,7 @@
 
   if (window.MorrisQuickSections && window.MorrisQuickSections.version) return;
 
-  var VERSION = '1.2.0';
+  var VERSION = '1.2.1';
   var STORE_KEY = 'morris_racing_quick_sections_v1';
   var PAYLOAD_KEY = '_morris_quick_sections_v1';
   var sessions = [
@@ -24,7 +24,8 @@
   }
 
   function findRoot() {
-    var selectors = ['[data-page="quick"]','[data-view="quick"]','#quick-setup','#quickSetup','.quick-setup','.quick-page'];
+    // Target the actual Quick Setup page, never a navigation button with data-page="quick".
+    var selectors = ['#quickPage','#quick-page','#quick-setup','#quickSetup','section[data-page="quick"]','main [data-view="quick"]','.quick-setup','.quick-page'];
     for (var i = 0; i < selectors.length; i += 1) {
       var found = document.querySelector(selectors[i]);
       if (found) return found;
@@ -145,8 +146,14 @@
 
   function install() {
     var root = findRoot();
-    if (!root || root.querySelector('[data-morris-quick-sections]')) return;
+    if (!root) return;
     installStyles();
+    if (root.querySelector('[data-morris-quick-sections]')) {
+      // app.js may create the original tire controls after DOMContentLoaded.
+      // Keep hiding only those legacy Quick fields without touching Details.
+      hideLegacyFields(root);
+      return;
+    }
     var wrapper = document.createElement('div');
     wrapper.className = 'morris-quick-sections';
     wrapper.setAttribute('data-morris-quick-sections', 'true');
@@ -156,9 +163,14 @@
       '<div style="margin-top:4px;font-size:.9rem">Each session saves separately. Tire compound is removed; Stagger is included.</div>' +
       '<div data-quick-status style="margin-top:5px;color:#ffd43b;font-size:.85rem"></div></div>' +
       '<div class="morris-quick-grid">' + sessions.map(cardHtml).join('') + '</div>';
-    var heading = root.querySelector('h1,h2,h3,.page-title,.view-title');
-    if (heading && heading.nextSibling) heading.parentNode.insertBefore(wrapper, heading.nextSibling);
-    else root.insertBefore(wrapper, root.firstChild);
+    var pageHeading = root.querySelector('.page-heading');
+    if (pageHeading && pageHeading.parentNode === root) root.insertBefore(wrapper, pageHeading.nextSibling);
+    else {
+      var heading = root.querySelector('h1,h2,h3,.page-title,.view-title');
+      var anchor = heading && heading.closest('header,.page-heading');
+      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(wrapper, anchor.nextSibling);
+      else root.insertBefore(wrapper, root.firstChild);
+    }
     importLegacyPractice(root);
     hideLegacyFields(root);
     var stored = loadLocal();

@@ -7,7 +7,7 @@
 
   if (window.MorrisSetupDetailsSave && window.MorrisSetupDetailsSave.version) return;
 
-  var VERSION = '1.2.0';
+  var VERSION = '1.2.1';
   var STORE_KEY = 'morris_racing_complete_setup_v1';
   var DETAILS_PAYLOAD_KEY = '_morris_details_v1';
   var QUICK_PAYLOAD_KEY = '_morris_quick_sections_v1';
@@ -58,9 +58,11 @@
   }
 
   function findPageRoot(kind) {
+    // Page sections must win over navigation buttons that also use data-page.
+    // Never use a bare [data-page] selector here: it can match the bottom-nav button.
     var selectors = kind === 'details'
-      ? ['[data-page="details"]','[data-view="details"]','#details-page','#detailsPage','#setup-details','.setup-details','.details-page']
-      : ['[data-page="quick"]','[data-view="quick"]','#quick-setup','#quickSetup','.quick-setup','.quick-page'];
+      ? ['#detailsPage','#details-page','#setup-details','section[data-page="details"]','main [data-view="details"]','.setup-details','.details-page']
+      : ['#quickPage','#quick-page','#quick-setup','#quickSetup','section[data-page="quick"]','main [data-view="quick"]','.quick-setup','.quick-page'];
     for (var i = 0; i < selectors.length; i += 1) {
       var found = document.querySelector(selectors[i]);
       if (found) return found;
@@ -226,9 +228,14 @@
       '<button type="button" data-save-details style="padding:9px 14px;border:0;border-radius:8px;background:#ff8c1a;color:#111;font-weight:800;cursor:pointer">Save Setup Details</button>' +
       '<button type="button" data-restore-details style="padding:9px 14px;border:0;border-radius:8px;background:#7d3cff;color:#fff;font-weight:800;cursor:pointer">Restore Saved Details</button>' +
       '<span data-morris-details-status style="font-size:.9rem">Every field on this page is included when you save a setup.</span>';
-    var firstHeading = root.querySelector('h1,h2,h3,.page-title,.view-title');
-    if (firstHeading && firstHeading.nextSibling) firstHeading.parentNode.insertBefore(bar, firstHeading.nextSibling);
-    else root.insertBefore(bar, root.firstChild);
+    var pageHeading = root.querySelector('.page-heading');
+    if (pageHeading && pageHeading.parentNode === root) root.insertBefore(bar, pageHeading.nextSibling);
+    else {
+      var firstHeading = root.querySelector('h1,h2,h3,.page-title,.view-title');
+      var anchor = firstHeading && firstHeading.closest('header,.page-heading');
+      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(bar, anchor.nextSibling);
+      else root.insertBefore(bar, root.firstChild);
+    }
     bar.querySelector('[data-save-details]').addEventListener('click', function () { saveLocal(true); });
     bar.querySelector('[data-restore-details]').addEventListener('click', function () {
       var details = lastCloudDetails || localDetails();
