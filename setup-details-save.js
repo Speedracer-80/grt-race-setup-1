@@ -1,4 +1,4 @@
-/* Morris Racing — Complete Setup Details persistence v2.0.0
+/* Morris Racing — Complete Setup Details persistence v1.4.0
  * Saves every editable field on the Setup Details page.
  * Keeps a local fallback and adds the data to the existing setup JSON sent to Supabase.
  */
@@ -7,7 +7,7 @@
 
   if (window.MorrisSetupDetailsSave && window.MorrisSetupDetailsSave.version) return;
 
-  var VERSION = '2.0.0';
+  var VERSION = '1.4.0';
   var STORE_KEY = 'morris_racing_complete_setup_v1';
   var DETAILS_PAYLOAD_KEY = '_morris_details_v1';
   var QUICK_PAYLOAD_KEY = '_morris_quick_sections_v1';
@@ -57,22 +57,36 @@
     return text(control.getAttribute('aria-label') || control.placeholder || '');
   }
 
+  function isSafePageRoot(node) {
+    if (!node || !node.isConnected) return false;
+    if (/^(BUTTON|A|INPUT|SELECT|TEXTAREA|LABEL|NAV)$/i.test(node.tagName || '')) return false;
+    if (node.closest && node.closest('nav,.navigation,.bottom-nav,[role="navigation"]')) return false;
+    return true;
+  }
+
   function findPageRoot(kind) {
+    // Prefer actual page containers. The old order checked [data-page="details"]
+    // first, which can match the Details navigation button and put this toolbar
+    // inside the bottom navigation.
     var selectors = kind === 'details'
-      ? ['[data-page="details"]','[data-view="details"]','#details-page','#detailsPage','#setup-details','.setup-details','.details-page']
-      : ['[data-page="quick"]','[data-view="quick"]','#quick-setup','#quickSetup','.quick-setup','.quick-page'];
+      ? ['#detailsPage','#details-page','#setup-details','.setup-details','.details-page',
+         'main section[data-page="details"]','main [data-view="details"]','section[data-page="details"]','[data-view="details"]']
+      : ['#quickPage','#quick-page','#quickSetup','#quick-setup','.quick-setup','.quick-page',
+         'main section[data-page="quick"]','main [data-view="quick"]','section[data-page="quick"]','[data-view="quick"]'];
     for (var i = 0; i < selectors.length; i += 1) {
-      var found = document.querySelector(selectors[i]);
-      if (found) return found;
+      var candidates = document.querySelectorAll(selectors[i]);
+      for (var c = 0; c < candidates.length; c += 1) {
+        if (isSafePageRoot(candidates[c])) return candidates[c];
+      }
     }
 
     var wanted = kind === 'details' ? /^(setup\s+details|details)$/i : /^(quick\s+setup|quick)$/i;
-    var headings = document.querySelectorAll('h1,h2,h3,[role="heading"],.page-title,.view-title');
+    var headings = document.querySelectorAll('main h1,main h2,main h3,main [role="heading"],main .page-title,main .view-title');
     for (var h = 0; h < headings.length; h += 1) {
       if (wanted.test(text(headings[h].textContent))) {
-        var root = headings[h].closest('main,section,article,[role="main"],.page,.view,.screen,.panel');
-        if (root) return root;
-        return headings[h].parentElement;
+        var root = headings[h].closest('section,article,.page,.view,.screen,.panel,main,[role="main"]');
+        if (isSafePageRoot(root)) return root;
+        if (isSafePageRoot(headings[h].parentElement)) return headings[h].parentElement;
       }
     }
     return null;
@@ -216,19 +230,35 @@
   }
 
   function installToolbar() {
+    // Clean up any toolbar an older version accidentally inserted in navigation.
+    var misplaced = document.querySelectorAll('nav [data-morris-details-tools],.navigation [data-morris-details-tools],.bottom-nav [data-morris-details-tools],[role="navigation"] [data-morris-details-tools]');
+    Array.prototype.forEach.call(misplaced, function (toolbar) { toolbar.remove(); });
+
     var root = findPageRoot('details');
-    if (!root || root.querySelector('[data-morris-details-tools]')) return;
+    if (!isSafePageRoot(root) || root.querySelector('[data-morris-details-tools]')) return;
+
     var bar = document.createElement('div');
+    bar.className = 'morris-details-toolbar';
     bar.setAttribute('data-morris-details-tools', 'true');
     bar.setAttribute('data-morris-generated', 'true');
-    bar.style.cssText = 'margin:12px 0;padding:12px;border:2px solid #ffd43b;border-radius:12px;background:#1b1026;color:#fff;display:flex;flex-wrap:wrap;gap:8px;align-items:center;';
+    bar.style.cssText = 'position:static;width:auto;margin:12px 0;padding:12px;border:2px solid #ffd43b;border-radius:12px;background:#1b1026;color:#fff;display:flex;flex-wrap:wrap;gap:8px;align-items:center;';
     bar.innerHTML = '<strong style="width:100%;color:#ffd43b">Complete Setup Details Saving</strong>' +
       '<button type="button" data-save-details style="padding:9px 14px;border:0;border-radius:8px;background:#ff8c1a;color:#111;font-weight:800;cursor:pointer">Save Setup Details</button>' +
       '<button type="button" data-restore-details style="padding:9px 14px;border:0;border-radius:8px;background:#7d3cff;color:#fff;font-weight:800;cursor:pointer">Restore Saved Details</button>' +
       '<span data-morris-details-status style="font-size:.9rem">Every field on this page is included when you save a setup.</span>';
-    var firstHeading = root.querySelector('h1,h2,h3,.page-title,.view-title');
-    if (firstHeading && firstHeading.nextSibling) firstHeading.parentNode.insertBefore(bar, firstHeading.nextSibling);
-    else root.insertBefore(bar, root.firstChild);
+
+    // Keep the save controls in the Details page, immediately below its heading.
+    var pageHeading = root.querySelector('.page-heading');
+    if (pageHeading && pageHeading.parentNode === root) {
+      root.insertBefore(bar, pageHeading.nextSibling);
+    } else {
+      var firstHeading = root.querySelector('h1,h2,h3,.page-title,.view-title');
+      var headingBlock = firstHeading && firstHeading.closest('.page-heading,header');
+      var anchor = headingBlock && root.contains(headingBlock) ? headingBlock : firstHeading;
+      if (anchor && anchor.parentNode && root.contains(anchor)) anchor.parentNode.insertBefore(bar, anchor.nextSibling);
+      else root.insertBefore(bar, root.firstChild);
+    }
+
     bar.querySelector('[data-save-details]').addEventListener('click', function () { saveLocal(true); });
     bar.querySelector('[data-restore-details]').addEventListener('click', function () {
       var details = lastCloudDetails || localDetails();
@@ -292,10 +322,6 @@
     rows.forEach(function (row) {
       var container = findJsonContainer(row);
       if (!container) return;
-      // Offline queue records already contain the exact snapshot captured when
-      // the driver pressed Save. Do not replace it with whatever form happens
-      // to be open when connectivity returns.
-      if (container._morris_offline_snapshot_v1) return;
       if (details) container[DETAILS_PAYLOAD_KEY] = details;
       if (quick) container[QUICK_PAYLOAD_KEY] = quick;
     });
