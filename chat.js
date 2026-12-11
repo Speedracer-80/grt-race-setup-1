@@ -1,7 +1,8 @@
 (() => {
   "use strict";
 
-  const VERSION = "2026.12.11.1";
+  const VERSION = "2026.12.11.2";
+  const HOST_SESSION_KEY = "morris-racing-auth-session";
   if (window.__MORRIS_RACING_CHAT_VERSION__) return;
   window.__MORRIS_RACING_CHAT_VERSION__ = VERSION;
 
@@ -17,6 +18,8 @@
     unread: 0,
     open: false,
     sending: false,
+    authPollTimer: null,
+    previousPageButton: null,
   };
 
   const palette = ["#7c3aed", "#f97316", "#eab308", "#a855f7", "#ea580c", "#6d28d9"];
@@ -28,7 +31,7 @@
     root.innerHTML = `
       <button id="morris-chat-launcher" type="button" aria-label="Open Morris Racing communication page" aria-haspopup="dialog">
         <span class="morris-chat-launcher-icon" aria-hidden="true">💬</span>
-        <span class="morris-chat-launcher-label">Chat</span>
+        <span class="morris-chat-launcher-label">Community Chat</span>
         <span id="morris-chat-badge" class="morris-chat-badge" hidden>0</span>
       </button>
 
@@ -36,7 +39,7 @@
         <header class="morris-chat-header">
           <div>
             <p class="morris-chat-kicker">COMMUNICATION</p>
-            <h2 id="morris-chat-title">Morris Racing Chat</h2>
+            <h2 id="morris-chat-title">Community Chat</h2>
           </div>
           <button id="morris-chat-close" class="morris-chat-icon-button" type="button" aria-label="Close chat">×</button>
         </header>
@@ -77,9 +80,31 @@
       input: $("#morris-chat-input", root),
       count: $("#morris-chat-count", root),
       send: $("#morris-chat-send", root),
+      navButton: null,
+      navBadge: null,
     };
 
+    const nav = document.querySelector(".bottom-nav");
+    if (nav) {
+      const navButton = document.createElement("button");
+      navButton.id = "morris-chat-nav-button";
+      navButton.className = "nav-btn";
+      navButton.type = "button";
+      navButton.dataset.morrisChatNav = "true";
+      navButton.setAttribute("aria-label", "Open Community Chat");
+      navButton.setAttribute("aria-haspopup", "dialog");
+      navButton.setAttribute("aria-controls", "morris-chat-panel");
+      navButton.setAttribute("aria-expanded", "false");
+      navButton.innerHTML = '<span aria-hidden="true">💬</span>Chat<b class="morris-chat-nav-badge" hidden>0</b>';
+      nav.appendChild(navButton);
+      nav.classList.add("morris-chat-nav-ready");
+      refs.navButton = navButton;
+      refs.navBadge = navButton.querySelector(".morris-chat-nav-badge");
+      refs.launcher.hidden = true;
+    }
+
     refs.launcher.addEventListener("click", () => setOpen(true));
+    refs.navButton?.addEventListener("click", () => setOpen(true));
     refs.close.addEventListener("click", () => setOpen(false));
     refs.panel.addEventListener("keydown", (event) => {
       if (event.key === "Escape") setOpen(false);
@@ -107,9 +132,27 @@
   const ui = createInterface();
 
   function setOpen(open) {
+    if (open && !state.open) {
+      state.previousPageButton = document.querySelector(".bottom-nav .nav-btn.active:not(#morris-chat-nav-button)");
+    }
     state.open = open;
     ui.panel.hidden = !open;
     ui.launcher.setAttribute("aria-expanded", String(open));
+    ui.navButton?.setAttribute("aria-expanded", String(open));
+    if (ui.navButton) {
+      if (open) {
+        document.querySelectorAll(".bottom-nav .nav-btn").forEach((button) => button.classList.toggle("active", button === ui.navButton));
+      } else {
+        ui.navButton.classList.remove("active");
+        const activePage = document.querySelector(".page.active");
+        const pageName = activePage?.id?.replace(/Page$/, "");
+        const restore = state.previousPageButton?.isConnected
+          ? state.previousPageButton
+          : (pageName ? document.querySelector(`.bottom-nav .nav-btn[data-page="${pageName}"]`) : null);
+        restore?.classList.add("active");
+        state.previousPageButton = null;
+      }
+    }
     document.documentElement.classList.toggle("morris-chat-open", open);
     if (open) {
       state.unread = 0;
@@ -119,7 +162,7 @@
         (state.user ? ui.input : ui.close).focus();
       });
     } else {
-      ui.launcher.focus();
+      (ui.navButton || ui.launcher).focus();
     }
   }
 
@@ -132,6 +175,10 @@
   function updateBadge() {
     ui.badge.hidden = state.unread < 1;
     ui.badge.textContent = state.unread > 99 ? "99+" : String(state.unread);
+    if (ui.navBadge) {
+      ui.navBadge.hidden = state.unread < 1;
+      ui.navBadge.textContent = state.unread > 99 ? "99+" : String(state.unread);
+    }
   }
 
   function setComposerEnabled(enabled) {
@@ -197,7 +244,12 @@
     }
 
     const client = window.supabase.createClient(config.url, config.key, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+      auth: {
+        storageKey: HOST_SESSION_KEY,
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+      },
       global: { headers: { "X-Client-Info": `morris-racing-chat/${VERSION}` } },
     });
     window.morrisChatSupabase = client;
@@ -540,6 +592,42 @@
     }
   }
 
+  function readHostSession() {
+    try {
+      const value = localStorage.getItem(HOST_SESSION_KEY);
+      return value ? JSON.parse(value) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function syncHostSession() {
+    if (!state.client) return;
+    const hostSession = readHostSession();
+    const hostUserId = hostSession?.user?.id || null;
+
+    if (!hostSession?.access_token) {
+      if (state.user) {
+        try { await state.client.auth.signOut({ scope: "local" }); } catch (_) { /* Local cleanup is best effort. */ }
+        if (state.user) await activateUser(null);
+      }
+      return;
+    }
+
+    if (hostUserId && hostUserId === state.user?.id) return;
+    try {
+      const { data, error } = await state.client.auth.setSession({
+        access_token: hostSession.access_token,
+        refresh_token: hostSession.refresh_token,
+      });
+      if (error) throw error;
+      const user = data?.session?.user || data?.user || hostSession.user || null;
+      if (user?.id !== state.user?.id) await activateUser(user);
+    } catch (error) {
+      setStatus(`Chat could not use the current login: ${friendlyError(error)}`, "error");
+    }
+  }
+
   async function boot() {
     setComposerEnabled(false);
     try {
@@ -551,6 +639,8 @@
         const nextId = session?.user?.id || null;
         if (nextId !== state.user?.id) activateUser(session?.user || null);
       });
+      await syncHostSession();
+      state.authPollTimer = window.setInterval(syncHostSession, 1500);
     } catch (error) {
       setStatus(`Chat could not connect: ${friendlyError(error)}`, "error");
       setComposerEnabled(false);
