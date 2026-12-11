@@ -224,9 +224,7 @@ function setBusy(button, busy, busyText = "Working…") {
 function setSync(text, working = false) {
   const el = $("syncStatus");
   el.textContent = text;
-  // Gold makes active work easy to spot; lavender keeps the resting state
-  // aligned with the high-contrast purple brand palette.
-  el.style.color = working ? "#facc15" : "#c4b5fd";
+  el.style.color = working ? "#ffd51f" : "#f97316";
 }
 
 function buildCornerFields() {

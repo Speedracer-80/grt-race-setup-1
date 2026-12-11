@@ -1,486 +1,311 @@
-/* My Race Tracker — Car-Specific Adjustment Guide v3.2.0
- * Action-only charts for four chassis types.
- * All dampers are treated as non-adjustable. Factory-stock cars use rear
- * spring adjusters only. Scale changes are written as actual rounds/turns.
+/* My Race Tracker — Car-Specific Adjustment Guide v3.3.0
+ * Four chassis guides, ten handling conditions per chassis, four concrete
+ * starting-point changes per condition. No brake-bias or adjustable-shock advice.
  */
 (function () {
   'use strict';
 
-  var VERSION = '3.2.0';
-  var STORE_KEY = 'morris_racing_adjustment_guide_chassis_v2';
+  var VERSION = '3.3.0';
+  var MAP_KEY = 'morris-racing-guide-car-map-v1';
 
-  function row(condition, changes) {
-    return { condition: condition, changes: changes };
-  }
-
-  var GUIDES = {
-    grt: {
-      label: 'GRT Three-Link Late Model',
-      subtitle: 'Three-link with lift-bar spring and fixed, non-adjustable dampers',
-      constraint: 'Use the LR/RR spring adjusters for scale changes. The lift-bar damper and all corner dampers are non-adjustable: inspect for leaks, binding, topping, or bottoming only.',
-      scale: [
-        ['Add bite / add cross', 'Add 1/2 round to the LR spring adjuster OR remove 1/2 round from the RR. Roll the car, settle it, and re-scale.'],
-        ['Remove bite / remove cross', 'Remove 1/2 round from the LR spring adjuster OR add 1/2 round to the RR. Roll the car, settle it, and re-scale.'],
-        ['Raise rear without changing cross much', 'Add the same 1/2 round to both LR and RR, then reset rear ride height and re-scale.'],
-        ['Lower rear without changing cross much', 'Remove the same 1/2 round from both LR and RR, then verify travel and re-scale.']
-      ],
-      rows: [
-        row('Tight entering', [
-          'Remove 1/2 round from the LR spring adjuster; re-scale before changing anything else.',
-          'If cross is already on target, add 1/4 in. rear stagger instead.',
-          'Add 1/2 psi to the RR tire and leave the other three pressures unchanged.',
-          'If still tight, raise the J-bar frame-side mount 1 hole; verify driveshaft and suspension clearance.'
-        ]),
-        row('Loose entering', [
-          'Add 1/2 round to the LR spring adjuster; re-scale before changing anything else.',
-          'If cross is already on target, remove 1/4 in. rear stagger instead.',
-          'Remove 1/2 psi from the RR tire and leave the other three pressures unchanged.',
-          'If still loose, lower the J-bar frame-side mount 1 hole and verify lateral clearance.'
-        ]),
-        row('Tight in the middle', [
-          'Remove 1/2 round from the LR spring adjuster OR add 1/2 round to the RR; re-scale.',
-          'Add 1/4 in. rear stagger.',
-          'Add 1/4 in. front stagger.',
-          'Raise the J-bar frame-side mount 1 hole only after the scale and stagger tests.'
-        ]),
-        row('Loose in the middle', [
-          'Add 1/2 round to the LR spring adjuster OR remove 1/2 round from the RR; re-scale.',
-          'Remove 1/4 in. rear stagger.',
-          'Remove 1/4 in. front stagger.',
-          'Lower the J-bar frame-side mount 1 hole only after the scale and stagger tests.'
-        ]),
-        row('Tight exiting', [
-          'Remove 1/2 round from the LR spring adjuster and re-scale.',
-          'Add 1/4 in. rear stagger.',
-          'Add 1/2 psi to the RR tire.',
-          'If the car is hiking excessively, remove 1/2 round of lift-bar spring preload and mark the original setting.'
-        ]),
-        row('Loose exiting', [
-          'Add 1/2 round to the LR spring adjuster and re-scale.',
-          'Remove 1/4 in. rear stagger.',
-          'Remove 1/2 psi from the RR tire.',
-          'If lift-bar travel is abrupt, add 1/2 round of lift-bar spring preload; do not alter the fixed damper.'
-        ]),
-        row('No forward bite', [
-          'Add 1/2 round to the LR spring adjuster OR remove 1/2 round from the RR; re-scale and record bite.',
-          'Remove 1/4 in. rear stagger.',
-          'Remove 1/2 psi from both rear tires, staying within the tire maker’s minimum.',
-          'Check lift-bar spring preload and travel marks; change preload only 1/2 round at a time.'
-        ]),
-        row('No side bite', [
-          'Lower the J-bar frame-side mount 1 hole.',
-          'Remove 1/4 in. rear stagger.',
-          'Remove 1/2 psi from both rear tires, staying within the tire maker’s minimum.',
-          'If scale readings show excessive cross, remove 1/2 round from LR and re-scale.'
-        ]),
-        row('Wheelspin', [
-          'Add 1/2 round to the LR spring adjuster and re-scale.',
-          'Remove 1/4 in. rear stagger.',
-          'Remove 1/2 psi from both rear tires, staying within the tire maker’s minimum.',
-          'Inspect the fixed lift-bar and rear dampers for leaks, binding, or travel-limit contact; replace or revalve off the car if needed.'
-        ]),
-        row('Rough track / bouncing', [
-          'Add 1/2 round to both rear adjusters if more rear ride height and travel clearance are needed; re-scale.',
-          'Remove 1/2 psi from all four tires, staying above the tire maker’s minimum.',
-          'Reduce rear spring rate one available step only if travel remains adequate.',
-          'Inspect every fixed damper and suspension travel mark; replace a damaged or incorrectly valved unit instead of trying to tune it at the track.'
-        ])
-      ]
+  var chassis = {
+    grt3: {
+      name: 'GRT Three-Link Late Model',
+      short: 'GRT Three-Link',
+      note: 'Three-link starting points. Spring-adjuster, stagger, tire-pressure, J-bar and rear-steer changes are separated so you can test one change at a time.',
+      specialLooseEntry: 'Lower the J-bar 1 hole on the frame side to add rear side bite.',
+      specialTightEntry: 'Raise the J-bar 1 hole on the frame side to free the car through entry and center.',
+      specialLooseCenter: 'Shorten the right trailing arm adjustment by one small indexed step to reduce rear steer; re-square the rear end.',
+      specialTightCenter: 'Add one small indexed step of right-side rear steer; re-square and check pinion angle.',
+      specialDrive: 'Lower the J-bar 1 hole on the frame side if the car still skates across the slick surface.',
+      specialPush: 'Raise the J-bar 1 hole on the frame side if the car stays planted but will not rotate.',
+      rough: 'Return any aggressive rear-steer setting one indexed step toward baseline and verify all rod ends move freely.',
+      slick: 'Lower the J-bar 1 hole on the frame side, then retest before making another change.'
     },
-
     metric: {
-      label: 'Metric Factory Stock',
-      subtitle: 'Rear spring adjusters only; fixed, non-adjustable dampers',
-      constraint: 'Only the rear springs have adjusters. Never call for rounds at LF or RF. Front spring changes require replacing the spring, if class rules allow. All dampers are non-adjustable.',
-      scale: [
-        ['Add bite / add cross', 'Add 1/2 round to the LR rear-spring adjuster OR remove 1/2 round from the RR. Settle and re-scale.'],
-        ['Remove bite / remove cross', 'Remove 1/2 round from the LR rear-spring adjuster OR add 1/2 round to the RR. Settle and re-scale.'],
-        ['Raise rear evenly', 'Add the same 1/2 round to both rear spring adjusters, then re-scale.'],
-        ['Lower rear evenly', 'Remove the same 1/2 round from both rear spring adjusters, then check axle and tire clearance.']
-      ],
-      rows: [
-        row('Tight entering', [
-          'Remove 1/2 round from the LR rear-spring adjuster; re-scale.',
-          'Add 1/4 in. rear stagger.',
-          'Add 1/4 in. front stagger.',
-          'Add 1/2 psi to the RR tire.'
-        ]),
-        row('Loose entering', [
-          'Add 1/2 round to the LR rear-spring adjuster; re-scale.',
-          'Remove 1/4 in. rear stagger.',
-          'Remove 1/4 in. front stagger.',
-          'Remove 1/2 psi from the RR tire.'
-        ]),
-        row('Tight in the middle', [
-          'Remove 1/2 round from LR OR add 1/2 round to RR; use rear adjusters only, then re-scale.',
-          'Add 1/4 in. rear stagger.',
-          'Add 1/2 psi to the RR tire.',
-          'If rules allow, replace the RF spring with the next softer available rate; there is no RF adjuster.'
-        ]),
-        row('Loose in the middle', [
-          'Add 1/2 round to LR OR remove 1/2 round from RR; use rear adjusters only, then re-scale.',
-          'Remove 1/4 in. rear stagger.',
-          'Remove 1/2 psi from the RR tire.',
-          'If rules allow, replace the RF spring with the next stiffer available rate; there is no RF adjuster.'
-        ]),
-        row('Tight exiting', [
-          'Remove 1/2 round from the LR rear-spring adjuster and re-scale.',
-          'Add 1/4 in. rear stagger.',
-          'Add 1/2 psi to the RR tire.',
-          'If rules allow, replace the LR spring with the next softer available rear spring.'
-        ]),
-        row('Loose exiting', [
-          'Add 1/2 round to the LR rear-spring adjuster and re-scale.',
-          'Remove 1/4 in. rear stagger.',
-          'Remove 1/2 psi from the RR tire.',
-          'If rules allow, replace the LR spring with the next stiffer available rear spring.'
-        ]),
-        row('No forward bite', [
-          'Add 1/2 round to LR OR remove 1/2 round from RR; use rear adjusters only, then re-scale and record bite.',
-          'Remove 1/4 in. rear stagger.',
-          'Remove 1/2 psi from both rear tires, staying within the tire maker’s minimum.',
-          'If rules allow, replace the LR rear spring with the next softer available rate; do not turn a front spring.'
-        ]),
-        row('No side bite', [
-          'Remove 1/4 in. rear stagger.',
-          'Remove 1/2 psi from both rear tires, staying within the tire maker’s minimum.',
-          'If cross is high, remove 1/2 round from the LR rear adjuster and re-scale.',
-          'If rules allow, replace both rear springs with the next softer matched pair; keep the same rear ride heights.'
-        ]),
-        row('Wheelspin', [
-          'Add 1/2 round to the LR rear-spring adjuster and re-scale.',
-          'Remove 1/4 in. rear stagger.',
-          'Remove 1/2 psi from both rear tires, staying within the tire maker’s minimum.',
-          'Inspect the fixed rear dampers for leaks, binding, topping, or bottoming; replace or revalve off the car if needed.'
-        ]),
-        row('Rough track / bouncing', [
-          'Add 1/2 round to both rear spring adjusters for additional rear clearance; re-scale.',
-          'Remove 1/2 psi from all four tires, staying above the tire maker’s minimum.',
-          'If rules allow, replace both rear springs with the next softer matched pair.',
-          'Inspect all fixed dampers and travel marks; replace a damaged or incorrectly valved unit rather than trying to adjust it.'
-        ])
-      ]
+      name: 'Metric Factory Stock',
+      short: 'Metric Factory Stock',
+      note: 'Factory-stock guide. Spring changes use only the left-rear and right-rear spring adjusters. Front springs and shocks are treated as non-adjustable.',
+      specialLooseEntry: 'Add 1/2 round to the LR rear spring adjuster; do not adjust a front spring.',
+      specialTightEntry: 'Remove 1/2 round from the LR rear spring adjuster; do not adjust a front spring.',
+      specialLooseCenter: 'Add 1/2 round to the LR rear spring adjuster and re-scale the car.',
+      specialTightCenter: 'Remove 1/2 round from the LR rear spring adjuster and re-scale the car.',
+      specialDrive: 'Add 1/2 round to the LR rear spring adjuster to increase bite; re-scale after settling the car.',
+      specialPush: 'Remove 1/2 round from the LR rear spring adjuster to reduce excess bite/cross.',
+      rough: 'Back each rear spring adjuster off 1/4 round only if ride height and class rules permit; settle and re-scale.',
+      slick: 'Add 1/2 round to the LR rear spring adjuster; use only rear spring adjusters on this car.'
     },
-
-    fourlink: {
-      label: 'Four-Link Dirt Late Model',
-      subtitle: 'Four-link rear suspension with fixed, non-adjustable dampers',
-      constraint: 'Use spring adjusters, stagger, tire pressure, J-bar, and four-link mounting holes. All dampers are non-adjustable: inspect travel and condition only.',
-      scale: [
-        ['Add bite / add cross', 'Add 1/2 round to the LR spring adjuster OR remove 1/2 round from the RR. Settle and re-scale.'],
-        ['Remove bite / remove cross', 'Remove 1/2 round from the LR spring adjuster OR add 1/2 round to the RR. Settle and re-scale.'],
-        ['Raise rear evenly', 'Add the same 1/2 round to LR and RR; reset rear ride heights and re-scale.'],
-        ['Lower rear evenly', 'Remove the same 1/2 round from LR and RR; verify droop and under-car clearance.']
-      ],
-      rows: [
-        row('Tight entering', [
-          'Remove 1/2 round from the LR spring adjuster; re-scale.',
-          'Add 1/4 in. rear stagger.',
-          'Add 1/4 in. front stagger.',
-          'Raise the J-bar frame-side mount 1 hole after the scale and stagger tests.'
-        ]),
-        row('Loose entering', [
-          'Add 1/2 round to the LR spring adjuster; re-scale.',
-          'Remove 1/4 in. rear stagger.',
-          'Remove 1/4 in. front stagger.',
-          'Lower the J-bar frame-side mount 1 hole after the scale and stagger tests.'
-        ]),
-        row('Tight in the middle', [
-          'Remove 1/2 round from LR OR add 1/2 round to RR; re-scale.',
-          'Add 1/4 in. rear stagger.',
-          'Add 1/2 psi to the RR tire.',
-          'Move the LR upper bar down 1 chassis hole, then check indexing and clearance through full travel.'
-        ]),
-        row('Loose in the middle', [
-          'Add 1/2 round to LR OR remove 1/2 round from RR; re-scale.',
-          'Remove 1/4 in. rear stagger.',
-          'Remove 1/2 psi from the RR tire.',
-          'Move the LR upper bar up 1 chassis hole, then check indexing and clearance through full travel.'
-        ]),
-        row('Tight exiting', [
-          'Remove 1/2 round from the LR spring adjuster and re-scale.',
-          'Add 1/4 in. rear stagger.',
-          'Add 1/2 psi to the RR tire.',
-          'Move the LR upper bar down 1 chassis hole; verify the birdcage does not bind.'
-        ]),
-        row('Loose exiting', [
-          'Add 1/2 round to the LR spring adjuster and re-scale.',
-          'Remove 1/4 in. rear stagger.',
-          'Remove 1/2 psi from the RR tire.',
-          'Move the LR upper bar up 1 chassis hole; verify the birdcage does not bind.'
-        ]),
-        row('No forward bite', [
-          'Add 1/2 round to LR OR remove 1/2 round from RR; re-scale and record bite.',
-          'Remove 1/4 in. rear stagger.',
-          'Remove 1/2 psi from both rear tires, staying within the tire maker’s minimum.',
-          'Move the LR upper bar up 1 chassis hole and verify indexing, driveshaft, and birdcage clearance.'
-        ]),
-        row('No side bite', [
-          'Lower the J-bar frame-side mount 1 hole.',
-          'Remove 1/4 in. rear stagger.',
-          'Remove 1/2 psi from both rear tires, staying within the tire maker’s minimum.',
-          'If scale readings show excessive cross, remove 1/2 round from LR and re-scale.'
-        ]),
-        row('Wheelspin', [
-          'Add 1/2 round to the LR spring adjuster and re-scale.',
-          'Remove 1/4 in. rear stagger.',
-          'Remove 1/2 psi from both rear tires, staying within the tire maker’s minimum.',
-          'Inspect fixed rear dampers, birdcages, and travel limits; replace or revalve a unit off the car if needed.'
-        ]),
-        row('Rough track / bouncing', [
-          'Add 1/2 round to both rear adjusters if additional rear clearance is required; re-scale.',
-          'Remove 1/2 psi from all four tires, staying above the tire maker’s minimum.',
-          'Move the LR upper bar down 1 chassis hole to calm rear-steer response; verify clearance.',
-          'Inspect every fixed damper and travel mark; replace a damaged or incorrectly valved unit instead of trying to tune it at the track.'
-        ])
-      ]
+    four4: {
+      name: 'Four-Link Dirt Late Model',
+      short: 'Four-Link Late Model',
+      note: 'Four-link starting points. Make bar-angle or indexing changes in one small step, then recheck rear-end square, birdcage travel and driveline clearance.',
+      specialLooseEntry: 'Lower the right-rear upper bar 1 hole at the chassis to calm entry rear steer.',
+      specialTightEntry: 'Raise the right-rear upper bar 1 hole at the chassis to add entry rotation.',
+      specialLooseCenter: 'Lower the right-rear upper bar 1 hole at the chassis, then verify rear-end square.',
+      specialTightCenter: 'Raise the right-rear upper bar 1 hole at the chassis, then verify rear-end square.',
+      specialDrive: 'Raise the left-rear upper bar 1 hole at the chassis for more indexed drive; verify chain and limiter travel.',
+      specialPush: 'Lower the left-rear upper bar 1 hole at the chassis to reduce excessive hike-up/drive.',
+      rough: 'Lower both upper bars 1 hole at the chassis to soften indexing response; verify travel before running.',
+      slick: 'Raise the left-rear upper bar 1 hole at the chassis only after the tire and bite changes are tested.'
     },
-
-    crownvic: {
-      label: 'Crown Vic Factory Stock',
-      subtitle: 'Rear spring adjusters only; stock-style geometry; fixed, non-adjustable dampers',
-      constraint: 'Use rear spring adjusters only. Do not call for front spring rounds. Front rate changes require spring replacement, if rules allow. Keep stock-style rear geometry unless the class rulebook specifically permits a change.',
-      scale: [
-        ['Add bite / add cross', 'Add 1/2 round to the LR rear-spring adjuster OR remove 1/2 round from the RR. Settle and re-scale.'],
-        ['Remove bite / remove cross', 'Remove 1/2 round from the LR rear-spring adjuster OR add 1/2 round to the RR. Settle and re-scale.'],
-        ['Raise rear evenly', 'Add the same 1/2 round to both rear spring adjusters, then re-scale.'],
-        ['Lower rear evenly', 'Remove the same 1/2 round from both rear spring adjusters, then verify axle, exhaust, and tire clearance.']
-      ],
-      rows: [
-        row('Tight entering', [
-          'Remove 1/2 round from the LR rear-spring adjuster; re-scale.',
-          'Add 1/4 in. rear stagger.',
-          'Add 1/4 in. front stagger.',
-          'Add 1/2 psi to the RR tire.'
-        ]),
-        row('Loose entering', [
-          'Add 1/2 round to the LR rear-spring adjuster; re-scale.',
-          'Remove 1/4 in. rear stagger.',
-          'Remove 1/4 in. front stagger.',
-          'Remove 1/2 psi from the RR tire.'
-        ]),
-        row('Tight in the middle', [
-          'Remove 1/2 round from LR OR add 1/2 round to RR; use rear adjusters only, then re-scale.',
-          'Add 1/4 in. rear stagger.',
-          'Add 1/2 psi to the RR tire.',
-          'If rules allow, replace the RF spring with the next softer available rate; there is no front adjuster.'
-        ]),
-        row('Loose in the middle', [
-          'Add 1/2 round to LR OR remove 1/2 round from RR; use rear adjusters only, then re-scale.',
-          'Remove 1/4 in. rear stagger.',
-          'Remove 1/2 psi from the RR tire.',
-          'If rules allow, replace the RF spring with the next stiffer available rate; there is no front adjuster.'
-        ]),
-        row('Tight exiting', [
-          'Remove 1/2 round from the LR rear-spring adjuster and re-scale.',
-          'Add 1/4 in. rear stagger.',
-          'Add 1/2 psi to the RR tire.',
-          'If rules allow, replace the LR rear spring with the next softer available rate.'
-        ]),
-        row('Loose exiting', [
-          'Add 1/2 round to the LR rear-spring adjuster and re-scale.',
-          'Remove 1/4 in. rear stagger.',
-          'Remove 1/2 psi from the RR tire.',
-          'If rules allow, replace the LR rear spring with the next stiffer available rate.'
-        ]),
-        row('No forward bite', [
-          'Add 1/2 round to LR OR remove 1/2 round from RR; use rear adjusters only, then re-scale and record bite.',
-          'Remove 1/4 in. rear stagger.',
-          'Remove 1/2 psi from both rear tires, staying within the tire maker’s minimum.',
-          'If rules allow, replace the LR rear spring with the next softer available rate; do not turn a front spring.'
-        ]),
-        row('No side bite', [
-          'Remove 1/4 in. rear stagger.',
-          'Remove 1/2 psi from both rear tires, staying within the tire maker’s minimum.',
-          'If cross is high, remove 1/2 round from the LR rear adjuster and re-scale.',
-          'If rules allow, replace both rear springs with the next softer matched pair and reset rear ride height.'
-        ]),
-        row('Wheelspin', [
-          'Add 1/2 round to the LR rear-spring adjuster and re-scale.',
-          'Remove 1/4 in. rear stagger.',
-          'Remove 1/2 psi from both rear tires, staying within the tire maker’s minimum.',
-          'Inspect the fixed rear dampers and rear control-arm bushings for leaks, binding, or travel-limit contact.'
-        ]),
-        row('Rough track / bouncing', [
-          'Add 1/2 round to both rear spring adjusters for additional rear clearance; re-scale.',
-          'Remove 1/2 psi from all four tires, staying above the tire maker’s minimum.',
-          'If rules allow, replace both rear springs with the next softer matched pair.',
-          'Inspect all fixed dampers and suspension travel marks; replace a damaged or incorrectly valved unit rather than trying to adjust it.'
-        ])
-      ]
+    crown: {
+      name: 'Crown Vic Factory Stock',
+      short: 'Crown Vic Factory Stock',
+      note: 'Factory-stock guide. Use only the rear spring adjusters for spring-load changes. Shocks are non-adjustable—inspect or replace a damaged unit.',
+      specialLooseEntry: 'Add 1/2 round to the LR rear spring adjuster; leave both front springs alone.',
+      specialTightEntry: 'Remove 1/2 round from the LR rear spring adjuster; leave both front springs alone.',
+      specialLooseCenter: 'Add 1/2 round to the LR rear spring adjuster and re-scale.',
+      specialTightCenter: 'Remove 1/2 round from the LR rear spring adjuster and re-scale.',
+      specialDrive: 'Add 1/2 round to the LR rear spring adjuster for more bite; re-scale.',
+      specialPush: 'Remove 1/2 round from the LR rear spring adjuster to reduce bite/cross; re-scale.',
+      rough: 'Remove 1/4 round from both rear spring adjusters only if minimum ride height remains legal; re-scale.',
+      slick: 'Add 1/2 round to the LR rear spring adjuster; make no front spring-adjuster change.'
     }
   };
 
-  function esc(value) {
-    return String(value == null ? '' : value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+  function chartFor(c) {
+    return [
+      {
+        condition: 'Loose on entry', goal: 'Add entry stability',
+        actions: [
+          'Reduce rear stagger by 1/4 in. (example: 3.50 to 3.25 in.).',
+          'Add 1/2 round to the LR spring adjuster to add cross/bite; settle and re-scale.',
+          'Lower RR cold pressure by 0.5 psi, staying within the tire maker’s range.',
+          c.specialLooseEntry
+        ]
+      },
+      {
+        condition: 'Tight on entry', goal: 'Help the car rotate into the corner',
+        actions: [
+          'Increase rear stagger by 1/4 in. (example: 3.00 to 3.25 in.).',
+          'Remove 1/2 round from the LR spring adjuster to reduce cross/bite; settle and re-scale.',
+          'Add 0.5 psi to RR cold pressure, staying within the tire maker’s range.',
+          c.specialTightEntry
+        ]
+      },
+      {
+        condition: 'Loose in the center', goal: 'Add middle grip and side bite',
+        actions: [
+          'Reduce rear stagger by 1/4 in.; confirm tire growth before changing again.',
+          'Add 1/2 round to the LR spring adjuster, then settle and re-scale.',
+          'Lower both rear cold pressures by 0.5 psi if temperatures and tire limits allow.',
+          c.specialLooseCenter
+        ]
+      },
+      {
+        condition: 'Tight in the center', goal: 'Free the car through the middle',
+        actions: [
+          'Increase rear stagger by 1/4 in.',
+          'Remove 1/2 round from the LR spring adjuster, then settle and re-scale.',
+          'Add 0.5 psi to RR cold pressure within the tire maker’s range.',
+          c.specialTightCenter
+        ]
+      },
+      {
+        condition: 'Loose coming off', goal: 'Add forward bite without binding the car',
+        actions: [
+          'Add 1/2 round to the LR spring adjuster to increase bite/cross; re-scale.',
+          'Reduce rear stagger by 1/4 in.',
+          'Lower LR and RR cold pressures by 0.5 psi if tire temperatures support it.',
+          c.specialDrive
+        ]
+      },
+      {
+        condition: 'Tight coming off', goal: 'Reduce throttle push',
+        actions: [
+          'Remove 1/2 round from the LR spring adjuster to reduce bite/cross; re-scale.',
+          'Increase rear stagger by 1/4 in.',
+          'Add 0.5 psi to RR cold pressure within the approved range.',
+          c.specialPush
+        ]
+      },
+      {
+        condition: 'Not enough forward bite', goal: 'Make the rear tires drive forward',
+        actions: [
+          'Add 1/2 round to the LR spring adjuster; settle the suspension and verify bite/cross on the scales.',
+          'As an alternative, remove 1/2 round from the RR spring adjuster; do not do both changes at once.',
+          'Reduce rear stagger by 1/4 in.',
+          c.specialDrive
+        ]
+      },
+      {
+        condition: 'Too much bite / pushes on throttle', goal: 'Let the car rotate under power',
+        actions: [
+          'Remove 1/2 round from the LR spring adjuster; settle and re-scale.',
+          'As an alternative, add 1/2 round to the RR spring adjuster; do not do both changes at once.',
+          'Increase rear stagger by 1/4 in.',
+          c.specialPush
+        ]
+      },
+      {
+        condition: 'Rough track / car skips', goal: 'Keep all four tires in contact',
+        actions: [
+          'Lower each tire’s cold pressure by 0.5 psi only if load, temperature and tire limits permit.',
+          'Reduce rear stagger by 1/4 in. if the car snaps loose over bumps.',
+          'Inspect every non-adjustable shock for leaks, bent shafts or binding; replace a damaged unit.',
+          c.rough
+        ]
+      },
+      {
+        condition: 'Dry slick / needs side bite', goal: 'Add controllable lateral grip',
+        actions: [
+          'Reduce rear stagger by 1/4 in.',
+          'Add 1/2 round to the LR spring adjuster; settle and re-scale to confirm bite/cross.',
+          'Lower both rear cold pressures by 0.5 psi when tire temperatures and limits allow.',
+          c.slick
+        ]
+      }
+    ];
   }
 
-  function chassisFromText(text) {
-    var value = String(text || '').toLowerCase();
-    if (/crown\s*vic|victoria/.test(value)) return 'crownvic';
-    if (/four[ -]?link|4[ -]?link/.test(value)) return 'fourlink';
-    if (/metric|factory\s*stock|street\s*stock/.test(value)) return 'metric';
-    if (/grt|three[ -]?link|3[ -]?link/.test(value)) return 'grt';
+  Object.keys(chassis).forEach(function (key) { chassis[key].conditions = chartFor(chassis[key]); });
+
+  function el(id) { return document.getElementById(id); }
+  function clean(value) { return String(value == null ? '' : value).replace(/\s+/g, ' ').trim(); }
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char];
+    });
+  }
+
+  function readMap() {
+    try { return JSON.parse(localStorage.getItem(MAP_KEY) || '{}') || {}; }
+    catch (_) { return {}; }
+  }
+  function saveMap(map) {
+    try { localStorage.setItem(MAP_KEY, JSON.stringify(map)); } catch (_) {}
+  }
+
+  function inferChassis(label) {
+    var text = clean(label).toLowerCase();
+    if (/crown|vic/.test(text)) return 'crown';
+    if (/metric|factory stock|street stock/.test(text)) return 'metric';
+    if (/four[- ]?link|4[- ]?link/.test(text)) return 'four4';
+    if (/grt|three[- ]?link|3[- ]?link/.test(text)) return 'grt3';
     return '';
   }
 
-  function savedChassis() {
-    try {
-      var stored = localStorage.getItem(STORE_KEY);
-      if (GUIDES[stored]) return stored;
-    } catch (error) {}
-    return '';
+  function syncCars() {
+    var appCar = el('carSelect');
+    var guideCar = el('guideCarSelect');
+    if (!appCar || !guideCar) return;
+    var selected = guideCar.value || appCar.value;
+    var options = Array.prototype.map.call(appCar.options, function (option) {
+      return '<option value="' + escapeHtml(option.value) + '">' + escapeHtml(option.textContent) + '</option>';
+    }).join('');
+    if (guideCar.innerHTML !== options) guideCar.innerHTML = options;
+    if (Array.prototype.some.call(guideCar.options, function (option) { return option.value === selected; })) guideCar.value = selected;
+    else guideCar.value = appCar.value || '';
+    syncMappedGuide();
   }
 
-  function selectedCarChassis() {
-    var car = document.getElementById('carSelect');
-    if (!car) return '';
-    var option = car.options && car.selectedIndex >= 0 ? car.options[car.selectedIndex] : null;
-    return chassisFromText((option ? option.textContent : '') + ' ' + (car.value || ''));
+  function syncMappedGuide() {
+    var guideCar = el('guideCarSelect');
+    var guideType = el('guideChassisSelect');
+    if (!guideCar || !guideType) return;
+    var map = readMap();
+    var selectedLabel = guideCar.options[guideCar.selectedIndex] ? guideCar.options[guideCar.selectedIndex].textContent : '';
+    var mapped = guideCar.value && map[guideCar.value];
+    var inferred = inferChassis(selectedLabel);
+    if (mapped && chassis[mapped]) guideType.value = mapped;
+    else if (inferred) guideType.value = inferred;
+    render();
   }
 
-  function optionsHtml(selected) {
-    return Object.keys(GUIDES).map(function (key) {
-      return '<option value="' + key + '"' + (key === selected ? ' selected' : '') + '>' + esc(GUIDES[key].label) + '</option>';
+  function scaleRows(key) {
+    var stock = key === 'metric' || key === 'crown';
+    return [
+      ['Increase bite / cross', 'Add 1/2 round to LR', 'Alternative: remove 1/2 round from RR. Settle and re-scale.'],
+      ['Decrease bite / cross', 'Remove 1/2 round from LR', 'Alternative: add 1/2 round to RR. Settle and re-scale.'],
+      ['More forward bite', 'Increase bite/cross in 1/2-round steps', 'Then reduce rear stagger 1/4 in. if needed.'],
+      ['More rotation', 'Decrease bite/cross in 1/2-round steps', 'Then increase rear stagger 1/4 in. if needed.']
+    ].map(function (row) {
+      var action = row[1] + (stock ? ' rear spring adjuster only' : ' spring adjuster');
+      return '<tr><th scope="row">' + row[0] + '</th><td>' + action + '</td><td>' + row[2] + '</td></tr>';
     }).join('');
   }
 
-  function scaleHtml(guide) {
-    return guide.scale.map(function (item) {
-      return '<div class="car-guide-scale-card"><strong>' + esc(item[0]) + '</strong><span>' + esc(item[1]) + '</span></div>';
-    }).join('');
-  }
+  function render() {
+    var guideType = el('guideChassisSelect');
+    var output = el('adjustmentGuideOutput');
+    var filter = el('guideConditionFilter');
+    if (!guideType || !output) return;
+    var key = chassis[guideType.value] ? guideType.value : 'grt3';
+    var data = chassis[key];
+    var query = clean(filter && filter.value).toLowerCase();
+    var carSelect = el('guideCarSelect');
+    var carLabel = carSelect && carSelect.value && carSelect.options[carSelect.selectedIndex] ? clean(carSelect.options[carSelect.selectedIndex].textContent) : 'No car profile selected';
+    var conditions = data.conditions.filter(function (item) {
+      return !query || (item.condition + ' ' + item.goal + ' ' + item.actions.join(' ')).toLowerCase().indexOf(query) >= 0;
+    });
 
-  function tableHtml(guide) {
-    return '<div class="car-guide-table-wrap" tabindex="0" aria-label="Scrollable adjustment chart">' +
-      '<table class="car-guide-table"><thead><tr><th scope="col">Handling condition</th><th scope="col">Specific changes — test one at a time, then record the result</th></tr></thead><tbody>' +
-      guide.rows.map(function (item) {
-        return '<tr><th scope="row">' + esc(item.condition) + '</th><td><ol>' + item.changes.map(function (change) {
-          return '<li>' + esc(change) + '</li>';
-        }).join('') + '</ol></td></tr>';
-      }).join('') + '</tbody></table></div>';
-  }
-
-  function render(chassis) {
-    if (!GUIDES[chassis]) chassis = 'grt';
-    var guide = GUIDES[chassis];
-    var root = document.getElementById('carAdjustmentGuide');
-    if (!root) return;
-
-    var select = document.getElementById('carGuideChassis');
-    if (select && select.value !== chassis) select.value = chassis;
-
-    var body = root.querySelector('[data-car-guide-body]');
-    if (!body) return;
-    body.innerHTML =
-      '<section class="car-guide-summary" aria-labelledby="carGuideTitle">' +
-        '<p class="car-guide-kicker">CAR-SPECIFIC CHART</p>' +
-        '<h3 id="carGuideTitle">' + esc(guide.label) + '</h3>' +
-        '<p class="car-guide-subtitle">' + esc(guide.subtitle) + '</p>' +
-        '<div class="car-guide-rule"><strong>Hardware rule:</strong> ' + esc(guide.constraint) + '</div>' +
-        '<div class="car-guide-method"><strong>Scale method:</strong> Bite = LR − RR. Cross = (RF + LR) ÷ total. Make one 1/2-round change, roll and settle the car, then re-scale; the pounds moved per round depend on spring and wheel rate.</div>' +
+    output.innerHTML =
+      '<section class="guide-summary" aria-labelledby="guideSelectionHeading">' +
+        '<p class="eyebrow">SELECTED CAR</p>' +
+        '<h3 id="guideSelectionHeading">' + escapeHtml(carLabel) + '</h3>' +
+        '<p><strong>Guide:</strong> ' + escapeHtml(data.name) + '</p>' +
+        '<p>' + escapeHtml(data.note) + '</p>' +
       '</section>' +
-      '<section class="car-guide-scale" aria-label="Bite and cross adjustment directions">' + scaleHtml(guide) + '</section>' +
-      tableHtml(guide) +
-      '<p class="car-guide-footnote">Use these as test steps, not as changes to stack together. Confirm class rules, tire limits, ride heights, clearances, and fastener torque before driving.</p>';
-
-    try { localStorage.setItem(STORE_KEY, chassis); } catch (error) {}
+      '<section class="guide-scale-card" aria-labelledby="scaleQuickHeading">' +
+        '<div class="section-title"><h3 id="scaleQuickHeading">Bite &amp; crossweight quick reference</h3><span>Start with 1/2-round changes</span></div>' +
+        '<div class="guide-table-wrap"><table class="guide-table"><thead><tr><th>Goal</th><th>Specific change</th><th>Verify</th></tr></thead><tbody>' + scaleRows(key) + '</tbody></table></div>' +
+      '</section>' +
+      '<div class="guide-result-bar"><strong>' + conditions.length + ' handling condition' + (conditions.length === 1 ? '' : 's') + '</strong><span>Test one change at a time.</span></div>' +
+      '<div class="guide-condition-grid">' + conditions.map(function (item, index) {
+        return '<article class="guide-condition-card">' +
+          '<div class="guide-condition-head"><span>' + (index + 1) + '</span><div><h3>' + escapeHtml(item.condition) + '</h3><p>' + escapeHtml(item.goal) + '</p></div></div>' +
+          '<ol>' + item.actions.map(function (action) { return '<li>' + escapeHtml(action) + '</li>'; }).join('') + '</ol>' +
+        '</article>';
+      }).join('') + '</div>' +
+      (conditions.length ? '' : '<p class="guide-empty">No condition matched that search. Clear the search to show all ten.</p>') +
+      '<aside class="guide-caution"><strong>Race-night check:</strong> Make one change at a time, record the before/after setup, settle the suspension, recheck tire pressures and re-scale after any spring-adjuster change. Confirm chassis-builder, tire-manufacturer, track and class rules before use. All shocks in these guides are non-adjustable.</aside>';
   }
 
-  function showToolsPage() {
-    document.querySelectorAll('.page').forEach(function (page) {
-      page.classList.toggle('active', page.id === 'toolsPage');
-    });
-    document.querySelectorAll('.nav-btn').forEach(function (button) {
-      button.classList.toggle('active', button.getAttribute('data-page') === 'tools');
-    });
-  }
-
-  function ensureNavButton() {
-    var nav = document.querySelector('.bottom-nav');
-    if (!nav) return;
-    var button = nav.querySelector('[data-page="tools"]');
-    if (!button) {
-      button = document.createElement('button');
-      button.className = 'nav-btn';
-      button.type = 'button';
-      button.setAttribute('data-page', 'tools');
-      button.innerHTML = '<span aria-hidden="true">📊</span>Tools';
-      nav.insertBefore(button, nav.lastElementChild || null);
+  function saveSelection() {
+    var guideCar = el('guideCarSelect');
+    var guideType = el('guideChassisSelect');
+    if (guideCar && guideCar.value && guideType && chassis[guideType.value]) {
+      var map = readMap();
+      map[guideCar.value] = guideType.value;
+      saveMap(map);
     }
-    if (!button.getAttribute('data-car-guide-bound')) {
-      button.setAttribute('data-car-guide-bound', 'true');
-      button.addEventListener('click', showToolsPage);
-    }
-  }
-
-  function ensureToolsPage() {
-    var main = document.querySelector('#appView main, main');
-    if (!main) return null;
-    var page = document.getElementById('toolsPage');
-    if (!page) {
-      page = document.createElement('section');
-      page.id = 'toolsPage';
-      page.className = 'page';
-      page.innerHTML = '<div class="page-heading"><div><p class="eyebrow">TRACKSIDE HELP</p><h2>Tools</h2></div></div>';
-      main.appendChild(page);
-    }
-    return page;
+    render();
   }
 
   function install() {
-    ensureNavButton();
-    var page = ensureToolsPage();
-    if (!page) return;
+    if (!el('toolsPage') || !el('guideChassisSelect')) return;
+    var appCar = el('carSelect');
+    var guideCar = el('guideCarSelect');
+    var guideType = el('guideChassisSelect');
+    var filter = el('guideConditionFilter');
+    var clear = el('clearGuideFilter');
 
-    var root = document.getElementById('carAdjustmentGuide');
-    if (!root) {
-      root = document.createElement('section');
-      root.id = 'carAdjustmentGuide';
-      root.className = 'panel car-adjustment-guide';
-      root.setAttribute('data-car-adjustment-guide', VERSION);
-      page.appendChild(root);
-    }
+    guideType.innerHTML = Object.keys(chassis).map(function (key) {
+      return '<option value="' + key + '">' + escapeHtml(chassis[key].name) + '</option>';
+    }).join('');
 
-    var initial = selectedCarChassis() || savedChassis() || 'grt';
-    root.setAttribute('data-car-adjustment-guide', VERSION);
-    root.innerHTML =
-      '<div class="car-guide-toolbar">' +
-        '<label for="carGuideChassis"><span>Choose chassis</span><select id="carGuideChassis">' + optionsHtml(initial) + '</select></label>' +
-        '<p>Every row gives actual direction and amount. Try one item at a time.</p>' +
-      '</div>' +
-      '<div data-car-guide-body></div>';
+    if (guideCar) guideCar.addEventListener('change', syncMappedGuide);
+    guideType.addEventListener('change', saveSelection);
+    if (filter) filter.addEventListener('input', render);
+    if (clear) clear.addEventListener('click', function () { if (filter) filter.value = ''; render(); if (filter) filter.focus(); });
+    if (appCar) appCar.addEventListener('change', function () {
+      if (guideCar) guideCar.value = appCar.value;
+      syncMappedGuide();
+    });
+    document.querySelectorAll('[data-page="tools"]').forEach(function (button) { button.addEventListener('click', syncCars); });
 
-    var selector = document.getElementById('carGuideChassis');
-    selector.addEventListener('change', function () { render(selector.value); });
-
-    var carSelect = document.getElementById('carSelect');
-    if (carSelect && !carSelect.getAttribute('data-car-guide-bound')) {
-      carSelect.setAttribute('data-car-guide-bound', 'true');
-      carSelect.addEventListener('change', function () {
-        var matched = selectedCarChassis();
-        if (matched) render(matched);
-      });
-    }
-
-    render(initial);
+    syncCars();
+    var observer = new MutationObserver(function () { syncCars(); });
+    if (appCar) observer.observe(appCar, { childList: true });
   }
 
-  window.MorrisCarAdjustmentGuide = {
+  window.MorrisAdjustmentGuide = {
     version: VERSION,
-    guides: GUIDES,
-    install: install,
-    render: render
+    refresh: syncCars,
+    render: render,
+    chassis: Object.keys(chassis).map(function (key) { return { key: key, name: chassis[key].name }; })
   };
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', install, { once: true });
-  } else {
-    install();
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install);
+  else install();
 })();

@@ -1,4 +1,4 @@
-/* Morris Racing — Practice / Heat / Feature Quick Setup v1.4.0
+/* Morris Racing — Practice / Heat / Feature Quick Setup v1.3.2
  * Keeps Practice, Heat, and Feature separate; preserves front/rear stagger;
  * and removes the old duplicate Tires, Adjustments Made, and Race Notes
  * panels from the bottom of the Quick Setup page.
@@ -8,13 +8,13 @@
 
   if (window.MorrisQuickSections && window.MorrisQuickSections.version) return;
 
-  var VERSION = '1.4.0';
+  var VERSION = '1.3.2';
   var STORE_KEY = 'morris_racing_quick_sections_v1';
   var PAYLOAD_KEY = '_morris_quick_sections_v1';
   var sessions = [
-    { key: 'practice', title: 'PRACTICE', color: '#c4b5fd' },
-    { key: 'heat', title: 'HEAT', color: '#fdba74' },
-    { key: 'feature', title: 'FEATURE', color: '#fde047' }
+    { key: 'practice', title: 'PRACTICE', color: '#8b5cf6' },
+    { key: 'heat', title: 'HEAT', color: '#ff8c1a' },
+    { key: 'feature', title: 'FEATURE', color: '#ffd43b' }
   ];
   var applying = false;
   var saveTimer = null;
@@ -120,16 +120,16 @@
     style.id = 'morris-quick-sections-style';
     style.textContent =
       '.morris-quick-sections{margin:16px 0}' +
-      '.morris-quick-intro{padding:12px;margin-bottom:14px;border-radius:12px;background:linear-gradient(120deg,#3b1d55,#181020);border:1px solid #c4b5fd;color:#f8f7fb}' +
-      '.morris-quick-intro strong{color:#fff}.morris-quick-intro p{margin:4px 0 0;color:#ddd6e5;font-size:.9rem}' +
+      '.morris-quick-intro{padding:12px;margin-bottom:14px;border-radius:12px;background:linear-gradient(120deg,#321447,#120d18);border:1px solid #ff8c1a;color:#fff}' +
+      '.morris-quick-intro strong{color:#ffd43b}.morris-quick-intro p{margin:4px 0 0;font-size:.9rem}' +
       '.morris-quick-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}' +
-      '.morris-quick-card{box-sizing:border-box;min-width:0;border:2px solid var(--session-color);border-radius:14px;padding:16px;background:#181020;color:#f8f7fb}' +
+      '.morris-quick-card{box-sizing:border-box;min-width:0;border:2px solid var(--session-color);border-radius:14px;padding:16px;background:#17111f;color:#fff}' +
       '.morris-quick-card h3{margin:0 0 12px;color:var(--session-color);letter-spacing:.08em}' +
       '.morris-pressure-grid,.morris-stagger-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}' +
       '.morris-stagger-grid{margin-top:10px}' +
-      '.morris-quick-field,.morris-quick-area{display:block;font-weight:700;color:#f8f7fb;min-width:0}' +
+      '.morris-quick-field,.morris-quick-area{display:block;font-weight:700;color:#f7f2ff;min-width:0}' +
       '.morris-quick-area{margin-top:10px}' +
-      '.morris-quick-field input,.morris-quick-area textarea{box-sizing:border-box;width:100%;margin-top:5px;padding:10px;border:1px solid #857394;border-radius:8px;background:#100a17;color:#f8f7fb;font-size:16px}' +
+      '.morris-quick-field input,.morris-quick-area textarea{box-sizing:border-box;width:100%;margin-top:5px;padding:10px;border:1px solid #6d547d;border-radius:8px;background:#0e0a13;color:#fff;font-size:16px}' +
       '.morris-quick-area textarea{resize:vertical}' +
       '.morris-legacy-quick-section{display:none!important}' +
       '@media(max-width:640px){.morris-pressure-grid,.morris-stagger-grid{grid-template-columns:1fr}.morris-quick-card{padding:12px}}';
@@ -228,7 +228,7 @@
     wrapper.innerHTML = '<div class="morris-quick-intro">' +
       '<strong>Practice, Heat &amp; Feature — One Quick Setup Sheet</strong>' +
       '<p>Each session saves separately. Front and rear stagger are included.</p>' +
-      '<div data-quick-status style="margin-top:5px;color:#fde68a;font-size:.85rem"></div></div>' +
+      '<div data-quick-status style="margin-top:5px;color:#ffd43b;font-size:.85rem"></div></div>' +
       '<div class="morris-quick-grid">' + sessions.map(cardHtml).join('') + '</div>';
 
     insertSections(root, wrapper);

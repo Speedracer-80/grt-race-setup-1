@@ -1,246 +1,63 @@
-/* My Race Tracker — Car-Specific Adjustment Guide v3.2.0 */
-.car-adjustment-guide {
-  --guide-purple: #7c3aed;
-  --guide-gold: #fbbf24;
-  --guide-orange: #f97316;
-  --guide-border: rgba(203, 174, 255, .28);
-  overflow: hidden;
-}
-
-.car-guide-toolbar {
+/* My Race Tracker — Car-Specific Adjustment Guide v3.3.0 */
+#toolsPage { color: #fff; }
+.tools-intro { margin-bottom: 14px; }
+.guide-controls {
   display: grid;
-  grid-template-columns: minmax(220px, 360px) minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 12px;
   align-items: end;
-  margin-bottom: 18px;
-  padding: 14px;
-  border: 1px solid var(--guide-border);
+  margin-bottom: 16px;
+  background: #1b1029;
+  border: 2px solid #8b5cf6;
+}
+.guide-controls label { min-width: 0; color: #fff !important; font-weight: 800; }
+.guide-controls small { display: block; margin-top: 5px; color: #e9ddf7; font-weight: 500; }
+.guide-controls button { min-width: 92px; }
+.guide-summary,
+.guide-scale-card,
+.guide-condition-card,
+.guide-caution {
+  background: #1b1029;
+  color: #fff;
+  border: 2px solid #76469e;
   border-radius: 14px;
-  background: linear-gradient(135deg, rgba(124, 58, 237, .18), rgba(249, 115, 22, .09));
 }
+.guide-summary { padding: 16px; margin-bottom: 16px; }
+.guide-summary h3 { margin: 2px 0 8px; color: #ffd84d; }
+.guide-summary p { margin: 5px 0; color: #f1e8f8; }
+.guide-summary strong { color: #fff; }
+.guide-scale-card { padding: 16px; margin-bottom: 16px; }
+.guide-scale-card .section-title { margin-bottom: 12px; }
+.guide-table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid #8c65aa; }
+.guide-table { width: 100%; min-width: 650px; border-collapse: collapse; background: #120b1b; color: #fff; }
+.guide-table th, .guide-table td { padding: 11px; border-bottom: 1px solid #684381; text-align: left; vertical-align: top; }
+.guide-table thead th { background: #552090; color: #fff; }
+.guide-table tbody th { color: #ffd84d; background: #241334; }
+.guide-table td { color: #f8f3fb; }
+.guide-result-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 12px 0; }
+.guide-result-bar strong { color: #ffd84d; }
+.guide-result-bar span { color: #e9ddf7; }
+.guide-condition-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.guide-condition-card { overflow: hidden; }
+.guide-condition-head { display: flex; align-items: flex-start; gap: 10px; padding: 14px; background: #32164d; border-bottom: 1px solid #7c52a0; }
+.guide-condition-head > span { display: grid; place-items: center; flex: 0 0 32px; height: 32px; border-radius: 50%; background: #ffd84d; color: #211300; font-weight: 900; }
+.guide-condition-head h3 { margin: 0; color: #fff; font-size: 1.08rem; }
+.guide-condition-head p { margin: 4px 0 0; color: #e9ddf7; }
+.guide-condition-card ol { margin: 0; padding: 14px 18px 16px 42px; }
+.guide-condition-card li { padding: 5px 0 5px 4px; color: #fff; line-height: 1.4; }
+.guide-condition-card li::marker { color: #ffd84d; font-weight: 900; }
+.guide-caution { margin-top: 16px; padding: 14px 16px; border-color: #ff9f2f; background: #2c180e; color: #fff3dc; line-height: 1.45; }
+.guide-caution strong { color: #ffd84d; }
+.guide-empty { padding: 20px; border: 2px dashed #9b72b9; border-radius: 12px; color: #fff; }
 
-.car-guide-toolbar label,
-.car-guide-toolbar label span {
-  display: block;
+@media (max-width: 900px) {
+  .guide-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .guide-controls button { width: 100%; }
 }
-
-.car-guide-toolbar label span {
-  margin-bottom: 6px;
-  color: #f4ecff;
-  font-size: .82rem;
-  font-weight: 800;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-}
-
-.car-guide-toolbar select {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 46px;
-  padding: 10px 38px 10px 12px;
-  border: 1px solid #8b6ca8;
-  border-radius: 10px;
-  background: #110c17;
-  color: #fff;
-  font: inherit;
-  font-weight: 750;
-}
-
-.car-guide-toolbar p {
-  margin: 0 0 6px;
-  color: #d8cce3;
-}
-
-.car-guide-summary {
-  margin-bottom: 14px;
-}
-
-.car-guide-kicker {
-  margin: 0 0 4px;
-  color: var(--guide-gold);
-  font-size: .75rem;
-  font-weight: 900;
-  letter-spacing: .12em;
-}
-
-.car-guide-summary h3 {
-  margin: 0;
-  color: #fff;
-  font-size: clamp(1.25rem, 3vw, 1.7rem);
-}
-
-.car-guide-subtitle {
-  margin: 5px 0 12px;
-  color: #cfc1d9;
-}
-
-.car-guide-rule,
-.car-guide-method {
-  padding: 11px 13px;
-  border-left: 4px solid var(--guide-orange);
-  background: rgba(249, 115, 22, .09);
-  color: #f8f3fb;
-  line-height: 1.45;
-}
-
-.car-guide-method {
-  margin-top: 8px;
-  border-left-color: var(--guide-purple);
-  background: rgba(124, 58, 237, .10);
-}
-
-.car-guide-scale {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin: 14px 0 18px;
-}
-
-.car-guide-scale-card {
-  display: grid;
-  gap: 5px;
-  min-width: 0;
-  padding: 12px;
-  border: 1px solid var(--guide-border);
-  border-radius: 11px;
-  background: #15101c;
-}
-
-.car-guide-scale-card strong {
-  color: var(--guide-gold);
-}
-
-.car-guide-scale-card span {
-  color: #eee5f4;
-  line-height: 1.4;
-}
-
-.car-guide-table-wrap {
-  max-width: 100%;
-  overflow: auto;
-  border: 1px solid var(--guide-border);
-  border-radius: 12px;
-  background: #0e0a13;
-  -webkit-overflow-scrolling: touch;
-}
-
-.car-guide-table {
-  width: 100%;
-  min-width: 760px;
-  border-collapse: separate;
-  border-spacing: 0;
-  color: #f8f4fa;
-}
-
-.car-guide-table th,
-.car-guide-table td {
-  padding: 13px 14px;
-  border-right: 1px solid var(--guide-border);
-  border-bottom: 1px solid var(--guide-border);
-  text-align: left;
-  vertical-align: top;
-}
-
-.car-guide-table thead th {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  background: #3b1556;
-  color: #fff;
-  font-size: .82rem;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-}
-
-.car-guide-table thead th:first-child,
-.car-guide-table tbody th {
-  position: sticky;
-  left: 0;
-  width: 185px;
-  min-width: 185px;
-}
-
-.car-guide-table thead th:first-child {
-  z-index: 4;
-}
-
-.car-guide-table tbody th {
-  z-index: 2;
-  background: #25122f;
-  color: #ffd86b;
-  font-weight: 850;
-}
-
-.car-guide-table tbody tr:nth-child(even) td {
-  background: rgba(124, 58, 237, .055);
-}
-
-.car-guide-table tr:last-child th,
-.car-guide-table tr:last-child td {
-  border-bottom: 0;
-}
-
-.car-guide-table th:last-child,
-.car-guide-table td:last-child {
-  border-right: 0;
-}
-
-.car-guide-table ol {
-  display: grid;
-  gap: 7px;
-  margin: 0;
-  padding-left: 1.45rem;
-}
-
-.car-guide-table li {
-  padding-left: 3px;
-  line-height: 1.42;
-}
-
-.car-guide-table li::marker {
-  color: var(--guide-orange);
-  font-weight: 900;
-}
-
-.car-guide-footnote {
-  margin: 13px 2px 0;
-  color: #cbbfd3;
-  font-size: .88rem;
-  line-height: 1.45;
-}
-
-@media (max-width: 760px) {
-  .car-adjustment-guide {
-    padding: 12px;
-  }
-
-  .car-guide-toolbar {
-    grid-template-columns: 1fr;
-    align-items: stretch;
-  }
-
-  .car-guide-scale {
-    grid-template-columns: 1fr;
-  }
-
-  .car-guide-table {
-    min-width: 680px;
-  }
-
-  .car-guide-table thead th:first-child,
-  .car-guide-table tbody th {
-    width: 148px;
-    min-width: 148px;
-  }
-
-  .car-guide-table th,
-  .car-guide-table td {
-    padding: 11px 12px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .car-guide-table-wrap {
-    scroll-behavior: auto;
-  }
+@media (max-width: 700px) {
+  .guide-controls { grid-template-columns: 1fr; padding: 14px; }
+  .guide-condition-grid { grid-template-columns: 1fr; }
+  .guide-result-bar { align-items: flex-start; flex-direction: column; }
+  .guide-table { min-width: 600px; }
+  .guide-summary, .guide-scale-card { padding: 13px; }
 }
