@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#6d28d9">
+  <meta name="color-scheme" content="dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="application-name" content="My Race Tracker">
@@ -14,7 +15,7 @@
   <link rel="apple-touch-icon" href="icons/icon-180.png" sizes="180x180">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="chat.css?v=20261211-4">
-  <link rel="stylesheet" href="car-adjustment-guide.css?v=3.0.0">
+  <link rel="stylesheet" href="readable-theme.css?v=20261211-1">
 </head>
 <body>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -196,70 +197,6 @@
         </div>
       </section>
 
-
-      <section id="toolsPage" class="page">
-        <div class="page-heading">
-          <div>
-            <p class="eyebrow">CAR-SPECIFIC TUNING</p>
-            <h2>Adjustment Guide</h2>
-            <p class="muted">Choose the car and handling problem to get a specific, one-change-at-a-time test plan.</p>
-          </div>
-        </div>
-
-        <section class="panel guide-controls" aria-label="Adjustment guide controls">
-          <label>Car profile
-            <select id="guideCarProfile"><option value="">Use current car profile…</option></select>
-          </label>
-          <label>Chassis guide
-            <select id="guideCarType">
-              <option value="grt3link">GRT 3-Link — Lift Bar</option>
-              <option value="metric">Metric Chassis — Factory Stock</option>
-              <option value="fourlink">4-Link Dirt Late Model</option>
-              <option value="crownvic">Crown Vic — Factory Stock</option>
-            </select>
-          </label>
-          <label>Handling problem
-            <select id="guideProblem"></select>
-          </label>
-          <label>Track condition
-            <select id="guideTrack">
-              <option value="tacky">Heavy / tacky</option>
-              <option value="balanced" selected>Average / balanced</option>
-              <option value="slick">Dry slick / polished</option>
-              <option value="rough">Rough / rutted</option>
-            </select>
-          </label>
-        </section>
-
-        <div id="guideCarNote" class="guide-car-note" role="note"></div>
-        <section id="guidePlan" class="guide-plan" aria-live="polite"></section>
-
-        <section class="panel guide-chart-panel">
-          <div class="section-title">
-            <h3 id="guideChartTitle">Complete Adjustment Chart</h3>
-            <span>First test, next test, and verification</span>
-          </div>
-          <div class="guide-table-wrap">
-            <table class="guide-table">
-              <thead><tr><th>Handling problem</th><th>First adjustment</th><th>Next adjustment</th><th>Verify before keeping it</th></tr></thead>
-              <tbody id="guideChartBody"></tbody>
-            </table>
-          </div>
-        </section>
-
-        <section class="panel guide-safety">
-          <h3>Safe test procedure</h3>
-          <ol>
-            <li>Record the current setup, tire pressures, stagger, scale numbers, ride heights, and bar locations.</li>
-            <li>Check for binding, loose hardware, damaged shocks, tire problems, and travel limits before tuning.</li>
-            <li>Make one change at a time. Use the smallest legal increment listed in the plan.</li>
-            <li>Run enough laps to repeat the symptom, then record whether entry, center, exit, side bite, and forward bite improved.</li>
-            <li>Return to the recorded baseline if the change hurts another phase of the corner.</li>
-          </ol>
-          <p><strong>Rulebook and manufacturer setup sheet always win.</strong> Recheck pinion angle, axle centering, driveline clearance, shock travel, spring seating, and fastener torque after geometry or spring changes.</p>
-        </section>
-      </section>
-
       <section id="accountPage" class="page">
         <div class="page-heading"><div><p class="eyebrow">ACCOUNT</p><h2>Account & Security</h2></div></div>
         <div class="details-grid">
@@ -276,7 +213,6 @@
       <button class="nav-btn" type="button" data-page="saved"><span>☁️</span>Saved</button>
       <button class="nav-btn" type="button" data-page="profiles"><span>🏎️</span>Profiles</button>
       <button class="nav-btn" type="button" data-page="account"><span>👤</span>Account</button>
-      <button class="nav-btn" type="button" data-page="tools"><span>🧰</span>Tools</button>
     </nav>
   </div>
 
@@ -292,11 +228,10 @@
        placeholder configuration after config.js is updated on GitHub Pages. -->
   <script src="config.js?v=20261211-3"></script>
   <script src="setup-details-save.js?v=1.3.1"></script>
-  <script src="quick-sections.js?v=1.3.2"></script>
-  <script type="module" src="app.js?v=20261211-3"></script>
+  <script src="quick-sections.js?v=1.4.0"></script>
+  <script type="module" src="app.js?v=20261211-4"></script>
   <script src="bite-update.js"></script>
   <script src="chat.js?v=20261211-4"></script>
-  <script src="car-adjustment-guide.js?v=3.0.0"></script>
   <script src="pwa-register.js?v=1.0.0" defer></script>
 </body>
 </html>

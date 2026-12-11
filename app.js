@@ -197,10 +197,6 @@ const state = {
   toastTimer: null
 };
 
-function announce(name, detail = {}) {
-  document.dispatchEvent(new CustomEvent(`morris:${name}`, { detail }));
-}
-
 function escapeHtml(value = "") {
   return String(value).replace(/[&<>'"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[char]));
 }
@@ -228,7 +224,9 @@ function setBusy(button, busy, busyText = "Working…") {
 function setSync(text, working = false) {
   const el = $("syncStatus");
   el.textContent = text;
-  el.style.color = working ? "#ffd51f" : "#f97316";
+  // Gold makes active work easy to spot; lavender keeps the resting state
+  // aligned with the high-contrast purple brand palette.
+  el.style.color = working ? "#facc15" : "#c4b5fd";
 }
 
 function buildCornerFields() {
@@ -353,11 +351,9 @@ function clearForm() {
   $("duplicateBtn").classList.add("hidden");
   calculateMetrics();
   setSync("New setup — not saved", true);
-  announce("form-cleared");
 }
 
 function loadRecord(record) {
-  if (!record) return;
   const d = record.data || {};
   state.currentId = record.id;
   state.currentData = JSON.parse(JSON.stringify(d));
@@ -393,18 +389,6 @@ function loadRecord(record) {
   $("duplicateBtn").classList.remove("hidden");
   calculateMetrics();
   setSync("Saved to cloud");
-  announce("setup-loaded", { record });
-}
-
-function loadRecordAsCopy(record, { nameSuffix = " — Copy" } = {}) {
-  if (!record) return;
-  loadRecord(record);
-  state.currentId = null;
-  setValue("setupId", "");
-  setValue("setupName", `${record.name || "Setup"}${nameSuffix}`);
-  $("duplicateBtn").classList.add("hidden");
-  setSync("Copied setup — save when ready", true);
-  announce("setup-copied", { record });
 }
 
 function num(id) {
@@ -518,7 +502,6 @@ async function loadAccountData() {
     renderProfiles();
     renderSetups();
     setSync("Cloud synced");
-    announce("data-loaded", { setups: state.setups, drivers: state.drivers, cars: state.cars });
     if (!state.drivers.some(d => d.active) || !state.cars.some(c => c.active)) {
       toast("Add at least one driver and one car profile before saving a setup.", "error");
       switchPage("profiles");
@@ -535,7 +518,6 @@ async function loadSetups() {
     state.setups = await db.listSetups() || [];
     renderSetups();
     setSync("Cloud synced");
-    announce("setups-loaded", { setups: state.setups });
   } catch (error) {
     setSync("Cloud error", true);
     toast(error.message, "error");
@@ -637,12 +619,6 @@ async function saveSetup({ copy = false, quiet = false } = {}) {
     if (!saved?.id) throw new Error("The cloud did not return the saved setup.");
   } catch (error) {
     if (!quiet) setBusy(button, false);
-    if (window.MorrisRaceNight?.queueOfflineRecord && window.MorrisRaceNight.queueOfflineRecord(record, { copy, currentId: state.currentId }, error)) {
-      setSync("Saved offline — sync pending", true);
-      if (!quiet) toast("No connection. Your setup is protected on this device and will sync when online.", "success");
-      announce("offline-queued", { record });
-      return;
-    }
     setSync("Save failed", true);
     toast(error.message, "error");
     return;
@@ -658,22 +634,6 @@ async function saveSetup({ copy = false, quiet = false } = {}) {
   state.setups.sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
   setSync("Saved to cloud");
   if (!quiet) toast(copy ? "Copy saved to your account." : "Setup saved to your account.", "success");
-  announce("setup-saved", { record: saved, copy });
-}
-
-async function persistExternalRecord(record, { id = null, copy = false } = {}) {
-  if (!state.session) throw new Error("Please log in again.");
-  let data;
-  if (id && !copy) data = await db.updateSetup(id, record);
-  else data = await db.insertSetups(record);
-  const saved = Array.isArray(data) ? data[0] : data;
-  if (!saved?.id) throw new Error("The cloud did not return the synced setup.");
-  const index = state.setups.findIndex(item => item.id === saved.id);
-  if (index >= 0) state.setups[index] = saved; else state.setups.unshift(saved);
-  state.setups.sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
-  renderSetups();
-  announce("setup-saved", { record: saved, offlineSync: true });
-  return saved;
 }
 
 function queueAutosave() {
@@ -728,7 +688,6 @@ function showAuth() {
   state.activeCarId = null;
   $("appView").classList.add("hidden");
   $("authView").classList.remove("hidden");
-  announce("signed-out");
 }
 
 async function handleLogin(event) {
@@ -892,11 +851,10 @@ async function init() {
   buildCornerFields();
   bindEvents();
   // Force the browser to check for the current worker before reading cached app
-  // assets. The worker checks config.js online first and retains a last-known
-  // working copy so the installed app can still open during an outage.
+  // assets. The worker deliberately never caches config.js.
   if ("serviceWorker" in navigator) {
     try {
-      const registration = await navigator.serviceWorker.register("service-worker.js?v=2.0.0");
+      const registration = await navigator.serviceWorker.register("service-worker.js?v=20261211-3");
       await registration.update();
     } catch { /* The website still works without offline support. */ }
   }
@@ -919,30 +877,5 @@ async function init() {
     }
   }
 }
-
-// Public, read-mostly bridge used by the optional race-night upgrade layer.
-// Existing pages continue to work without that layer.
-window.MorrisApp = {
-  version: "2.0.0",
-  getState: () => state,
-  collectRecord,
-  collectData,
-  clearForm,
-  loadRecord,
-  loadRecordAsCopy,
-  switchPage,
-  saveSetup,
-  persistExternalRecord,
-  refresh: loadAccountData,
-  renderSetups,
-  renderProfileSelectors,
-  setValue,
-  value,
-  toast,
-  setSync,
-  carLabel,
-  driverLabel,
-  calculateMetrics
-};
 
 init();
