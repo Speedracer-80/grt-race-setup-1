@@ -193,6 +193,9 @@ const state = {
   currentData: null,
   activeDriverId: null,
   activeCarId: null,
+  quickContextKey: "",
+  switchingCar: false,
+  draftTimer: null,
   autosaveTimer: null,
   toastTimer: null
 };
@@ -282,6 +285,10 @@ function collectData() {
     data.rollout[k] = value(`${k}Rollout`);
     data.rideHeights[k] = value(`${k}RideHeight`);
   });
+  const quick = window.MorrisQuickSections;
+  if (quick && typeof quick.capture === "function") {
+    data[quick.payloadKey || "_morris_quick_sections_v1"] = quick.capture(state.quickContextKey || undefined);
+  }
   return data;
 }
 
@@ -337,7 +344,162 @@ function readProfilePreference() {
   catch { return {}; }
 }
 
+const RACE_NIGHT_DRAFTS_KEY = "my-race-tracker-race-night-drafts-v1";
+
+function quickContextFor({ carId = value("carSelect"), driverId = value("driverSelect"), date = value("setupDate") } = {}) {
+  const userId = state.session?.user?.id || "signed-out";
+  return ["race-night", userId, driverId || "no-driver", carId || "no-car", date || "no-date"].join(":");
+}
+
+function readRaceNightDrafts() {
+  if (!state.session?.user?.id) return {};
+  try {
+    const all = JSON.parse(localStorage.getItem(RACE_NIGHT_DRAFTS_KEY) || "{}");
+    return all[state.session.user.id] || {};
+  } catch { return {}; }
+}
+
+function writeRaceNightDrafts(drafts) {
+  if (!state.session?.user?.id) return;
+  try {
+    const all = JSON.parse(localStorage.getItem(RACE_NIGHT_DRAFTS_KEY) || "{}");
+    all[state.session.user.id] = drafts;
+    localStorage.setItem(RACE_NIGHT_DRAFTS_KEY, JSON.stringify(all));
+  } catch { /* Cloud saving still works if browser storage is unavailable. */ }
+}
+
+function saveRaceNightDraft(context = state.quickContextKey || quickContextFor(), carId = value("carSelect")) {
+  if (!state.session?.user?.id || !carId) return null;
+  const quick = window.MorrisQuickSections;
+  if (quick && typeof quick.save === "function") quick.save(context);
+  const drafts = readRaceNightDrafts();
+  drafts[context] = {
+    currentId: state.currentId,
+    currentData: state.currentData,
+    setupName: value("setupName"),
+    driverId: value("driverSelect") || state.activeDriverId || "",
+    carId,
+    track: value("track"),
+    setupDate: value("setupDate"),
+    session: value("session"),
+    trackCondition: value("trackCondition"),
+    gear: value("gear"),
+    savedAt: new Date().toISOString()
+  };
+  writeRaceNightDrafts(drafts);
+  return drafts[context];
+}
+
+function queueRaceNightDraft() {
+  if (state.switchingCar || !state.session) return;
+  const context = state.quickContextKey || quickContextFor();
+  clearTimeout(state.draftTimer);
+  state.draftTimer = setTimeout(() => saveRaceNightDraft(context), 450);
+}
+
+function syncQuickContext({ saveCurrent = true, clearIfMissing = true } = {}) {
+  const next = quickContextFor();
+  const quick = window.MorrisQuickSections;
+  if (quick && typeof quick.setContext === "function") {
+    quick.setContext(next, { saveCurrent, clearIfMissing });
+  } else if (quick && typeof quick.restore === "function") {
+    quick.restore(next);
+  }
+  state.quickContextKey = next;
+  return next;
+}
+
+function renderRaceNightCarButtons() {
+  const box = $("raceNightCarButtons");
+  const status = $("raceNightCarStatus");
+  if (!box || !status) return;
+  const current = value("carSelect") || state.activeCarId || "";
+  const choices = state.cars.filter(car => car.active || car.id === current);
+  box.innerHTML = choices.map(car => `<button class="race-night-car-btn ${car.id === current ? "active" : ""}" type="button" data-race-night-car="${escapeHtml(car.id)}" aria-pressed="${car.id === current}">${escapeHtml(carLabel(car))}</button>`).join("") || '<span class="muted">Add car profiles to use quick switching.</span>';
+  box.querySelectorAll("button").forEach(button => { button.disabled = state.switchingCar; });
+  const selected = state.cars.find(car => car.id === current);
+  status.textContent = selected ? `${carLabel(selected)} ready` : "Choose a car";
+}
+
+function restoreDraftFields(draft, targetCarId) {
+  state.currentId = draft?.currentId || null;
+  state.currentData = draft?.currentData ? JSON.parse(JSON.stringify(draft.currentData)) : null;
+  setValue("setupId", state.currentId || "");
+  setValue("setupName", draft?.setupName || "");
+  setValue("driverSelect", draft?.driverId || state.activeDriverId || "");
+  setValue("carSelect", targetCarId);
+  setValue("track", draft?.track || "");
+  setValue("setupDate", draft?.setupDate || new Date().toISOString().slice(0, 10));
+  setValue("session", draft?.session || "Practice");
+  setValue("trackCondition", draft?.trackCondition || "");
+  setValue("gear", draft?.gear || "");
+  $("duplicateBtn").classList.toggle("hidden", !state.currentId);
+  calculateMetrics();
+  setSync(state.currentId ? "Saved setup restored" : "Race-night draft restored", !state.currentId);
+}
+
+function matchingRaceNightSetup(carId) {
+  const driverId = value("driverSelect") || state.activeDriverId;
+  const date = value("setupDate");
+  return state.setups
+    .filter(setup => setup.car_id === carId && (!driverId || setup.driver_id === driverId) && (!date || setup.setup_date === date))
+    .sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0))[0] || null;
+}
+
+async function switchRaceNightCar(targetCarId) {
+  const previousCarId = state.activeCarId || value("carSelect");
+  if (!targetCarId || targetCarId === previousCarId || state.switchingCar) {
+    setValue("carSelect", targetCarId || previousCarId || "");
+    renderRaceNightCarButtons();
+    return;
+  }
+
+  state.switchingCar = true;
+  renderRaceNightCarButtons();
+  clearTimeout(state.autosaveTimer);
+  clearTimeout(state.draftTimer);
+  const previousContext = state.quickContextKey || quickContextFor({ carId: previousCarId });
+  setValue("carSelect", previousCarId);
+  saveRaceNightDraft(previousContext, previousCarId);
+  if (state.currentId) await saveSetup({ quiet: true });
+  saveRaceNightDraft(previousContext, previousCarId);
+
+  const shared = {
+    driverId: value("driverSelect") || state.activeDriverId || "",
+    track: value("track"),
+    setupDate: value("setupDate") || new Date().toISOString().slice(0, 10),
+    trackCondition: value("trackCondition"),
+    session: value("session") || "Practice"
+  };
+  state.activeCarId = targetCarId;
+  setValue("carSelect", targetCarId);
+  saveProfilePreference();
+  const targetContext = quickContextFor({ carId: targetCarId, driverId: shared.driverId, date: shared.setupDate });
+  state.quickContextKey = targetContext;
+  const drafts = readRaceNightDrafts();
+  const draft = drafts[targetContext];
+  const savedMatch = draft?.currentId ? state.setups.find(item => item.id === draft.currentId) : matchingRaceNightSetup(targetCarId);
+
+  if (savedMatch) {
+    loadRecord(savedMatch);
+    // A device draft can be newer than the last successful cloud save (for
+    // example at a track with weak service). Prefer that local Quick Setup.
+    if (draft) syncQuickContext({ saveCurrent: false, clearIfMissing: true });
+  } else if (draft) {
+    restoreDraftFields(draft, targetCarId);
+    syncQuickContext({ saveCurrent: false, clearIfMissing: true });
+  } else {
+    restoreDraftFields({ ...shared, carId: targetCarId }, targetCarId);
+    syncQuickContext({ saveCurrent: false, clearIfMissing: true });
+  }
+
+  state.switchingCar = false;
+  renderRaceNightCarButtons();
+  toast(`Switched to ${carLabel(state.cars.find(car => car.id === targetCarId))}. The other car's changes are saved.`, "success");
+}
+
 function clearForm() {
+  if (state.session && value("carSelect")) saveRaceNightDraft();
   state.currentId = null;
   state.currentData = null;
   $("setupForm").reset();
@@ -346,12 +508,15 @@ function clearForm() {
   renderProfileSelectors();
   setValue("driverSelect", state.activeDriverId || "");
   setValue("carSelect", state.activeCarId || "");
+  syncQuickContext({ saveCurrent: false, clearIfMissing: false });
+  renderRaceNightCarButtons();
   $("duplicateBtn").classList.add("hidden");
   calculateMetrics();
   setSync("New setup — not saved", true);
 }
 
 function loadRecord(record) {
+  if (!record) return;
   const d = record.data || {};
   state.currentId = record.id;
   state.currentData = JSON.parse(JSON.stringify(d));
@@ -384,9 +549,14 @@ function loadRecord(record) {
     setValue(`${k}Rollout`, d.rollout?.[k]);
     setValue(`${k}RideHeight`, d.rideHeights?.[k]);
   });
+  const quick = window.MorrisQuickSections;
+  syncQuickContext({ saveCurrent: false, clearIfMissing: true });
+  const quickPayload = d[quick?.payloadKey || "_morris_quick_sections_v1"];
+  if (quickPayload && quick && typeof quick.apply === "function") quick.apply(quickPayload, { force: true });
   $("duplicateBtn").classList.remove("hidden");
   calculateMetrics();
   setSync("Saved to cloud");
+  renderRaceNightCarButtons();
 }
 
 function num(id) {
@@ -447,6 +617,7 @@ function renderProfileSelectors() {
   $("carFilter").innerHTML = `<option value="">All cars</option>${state.cars.map(c => `<option value="${c.id}">${escapeHtml(carLabel(c))}</option>`).join("")}`;
   setValue("driverSelect", currentDriver);
   setValue("carSelect", currentCar);
+  renderRaceNightCarButtons();
 }
 
 function renderSetups() {
@@ -497,6 +668,8 @@ async function loadAccountData() {
     renderProfileSelectors();
     setValue("driverSelect", state.activeDriverId || "");
     setValue("carSelect", state.activeCarId || "");
+    syncQuickContext({ saveCurrent: false, clearIfMissing: false });
+    renderRaceNightCarButtons();
     renderProfiles();
     renderSetups();
     setSync("Cloud synced");
@@ -560,7 +733,7 @@ async function saveCar(event) {
     state.cars.sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name));
     state.activeCarId = saved.id;
     $("carForm").reset(); setValue("carId", ""); $("carSubmitBtn").textContent = "Add car";
-    renderProfileSelectors(); setValue("carSelect", saved.id); renderProfiles(); saveProfilePreference();
+    renderProfileSelectors(); setValue("carSelect", saved.id); syncQuickContext({ saveCurrent: true, clearIfMissing: true }); renderRaceNightCarButtons(); renderProfiles(); saveProfilePreference();
     toast(id ? "Car updated." : "Car added to this account.", "success");
   } catch (error) { toast(error.message, "error"); }
 }
@@ -598,9 +771,9 @@ async function toggleCar(id) {
 }
 
 async function saveSetup({ copy = false, quiet = false } = {}) {
-  if (!state.session) return;
+  if (!state.session) return null;
   let record;
-  try { record = collectRecord(); } catch (error) { toast(error.message, "error"); return; }
+  try { record = collectRecord(); } catch (error) { toast(error.message, "error"); return null; }
   const button = $("saveSetupBtn");
   if (!quiet) setBusy(button, true, "Saving…");
   setSync("Saving to cloud…", true);
@@ -619,7 +792,7 @@ async function saveSetup({ copy = false, quiet = false } = {}) {
     if (!quiet) setBusy(button, false);
     setSync("Save failed", true);
     toast(error.message, "error");
-    return;
+    return null;
   }
   if (!quiet) setBusy(button, false);
   state.currentId = saved.id;
@@ -631,11 +804,14 @@ async function saveSetup({ copy = false, quiet = false } = {}) {
   if (index >= 0) state.setups[index] = saved; else state.setups.unshift(saved);
   state.setups.sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
   setSync("Saved to cloud");
+  saveRaceNightDraft();
   if (!quiet) toast(copy ? "Copy saved to your account." : "Setup saved to your account.", "success");
+  return saved;
 }
 
 function queueAutosave() {
   calculateMetrics();
+  if (state.switchingCar) return;
   if (!state.currentId || !state.session) return;
   setSync("Changes waiting…", true);
   clearTimeout(state.autosaveTimer);
@@ -684,6 +860,8 @@ function showAuth() {
   state.currentData = null;
   state.activeDriverId = null;
   state.activeCarId = null;
+  state.quickContextKey = "";
+  state.switchingCar = false;
   $("appView").classList.add("hidden");
   $("authView").classList.remove("hidden");
 }
@@ -798,10 +976,25 @@ function bindEvents() {
   $("sendResetBtn").addEventListener("click", () => sendPasswordReset(state.session?.user?.email));
   $("logoutBtn").addEventListener("click", async () => { await db.auth.signOut(); showAuth(); });
   $("setupForm").addEventListener("submit", event => { event.preventDefault(); saveSetup(); });
-  $("setupForm").addEventListener("input", queueAutosave);
-  $("detailsPage").addEventListener("input", queueAutosave);
-  $("driverSelect").addEventListener("change", () => { state.activeDriverId = value("driverSelect") || null; saveProfilePreference(); queueAutosave(); });
-  $("carSelect").addEventListener("change", () => { state.activeCarId = value("carSelect") || null; saveProfilePreference(); queueAutosave(); });
+  $("setupForm").addEventListener("input", () => { queueAutosave(); queueRaceNightDraft(); });
+  $("detailsPage").addEventListener("input", () => { queueAutosave(); queueRaceNightDraft(); });
+  $("driverSelect").addEventListener("change", () => {
+    if (state.quickContextKey) saveRaceNightDraft(state.quickContextKey, state.activeCarId || value("carSelect"));
+    state.activeDriverId = value("driverSelect") || null;
+    saveProfilePreference();
+    syncQuickContext({ saveCurrent: false, clearIfMissing: true });
+    queueAutosave();
+  });
+  $("carSelect").addEventListener("change", () => switchRaceNightCar(value("carSelect")));
+  $("setupDate").addEventListener("change", () => {
+    if (state.quickContextKey) saveRaceNightDraft(state.quickContextKey);
+    syncQuickContext({ saveCurrent: false, clearIfMissing: true });
+    queueRaceNightDraft();
+  });
+  $("raceNightCarButtons").addEventListener("click", event => {
+    const button = event.target.closest("[data-race-night-car]");
+    if (button) switchRaceNightCar(button.dataset.raceNightCar);
+  });
   $("driverForm").addEventListener("submit", saveDriver);
   $("carForm").addEventListener("submit", saveCar);
   $("cancelDriverEdit").addEventListener("click", () => { $("driverForm").reset(); setValue("driverId", ""); $("driverSubmitBtn").textContent = "Add driver"; });

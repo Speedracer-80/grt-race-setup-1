@@ -85,6 +85,15 @@
             <label>Gear<input id="gear" inputmode="decimal" placeholder="Example: 6.20"></label>
           </div>
 
+          <section class="panel race-night-switcher" aria-labelledby="raceNightSwitcherTitle">
+            <div class="section-title">
+              <div><h3 id="raceNightSwitcherTitle">Race-night car switcher</h3><span>Tap a car to change sheets</span></div>
+              <span id="raceNightCarStatus" class="pill" aria-live="polite">Choose a car</span>
+            </div>
+            <div id="raceNightCarButtons" class="race-night-car-buttons" role="group" aria-label="Switch race-night car"></div>
+            <p class="muted">Each car keeps its own Practice, Heat, and Feature entries. Changes are saved before you switch.</p>
+          </section>
+
           <div class="quick-grid">
             <section class="panel accent-purple">
               <div class="section-title"><h3>Tires</h3><span>Compound / PSI</span></div>
@@ -226,8 +235,8 @@
        placeholder configuration after config.js is updated on GitHub Pages. -->
   <script src="config.js?v=20261211-3"></script>
   <script src="setup-details-save.js?v=1.3.1"></script>
-  <script src="quick-sections.js?v=1.3.2"></script>
-  <script type="module" src="app.js?v=20261211-3"></script>
+  <script src="quick-sections.js?v=1.4.0"></script>
+  <script type="module" src="app.js?v=1.4.0"></script>
   <script src="bite-update.js"></script>
   <script src="chat.js?v=20261211-4"></script>
   <script src="pwa-register.js?v=1.0.0" defer></script>
