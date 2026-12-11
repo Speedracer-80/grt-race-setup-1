@@ -1,0 +1,341 @@
+/* My Race Tracker — Dirt Late Model Clay-Track Theme v2.3.0
+   Visual-only override: preserves the existing application structure and behavior. */
+:root {
+  --mrt-purple: #9b5cff;
+  --mrt-purple-dark: #32124d;
+  --mrt-yellow: #ffe14a;
+  --mrt-orange: #ff8a24;
+  --mrt-black: #09060d;
+  --mrt-panel: rgba(18, 10, 25, 0.94);
+  --mrt-panel-soft: rgba(28, 15, 38, 0.92);
+  --mrt-border: rgba(255, 225, 74, 0.78);
+  --mrt-text: #fffdf7;
+  --mrt-muted: #e5ddec;
+  --mrt-shadow: 0 16px 42px rgba(0, 0, 0, 0.62);
+}
+
+html {
+  min-height: 100%;
+  background: var(--mrt-black);
+}
+
+body {
+  min-height: 100vh;
+  color: var(--mrt-text) !important;
+  background-color: var(--mrt-black) !important;
+  background-image:
+    linear-gradient(180deg, rgba(8, 3, 12, 0.56) 0%, rgba(8, 3, 12, 0.78) 48%, rgba(8, 3, 12, 0.9) 100%),
+    linear-gradient(100deg, rgba(70, 18, 104, 0.22), rgba(255, 122, 20, 0.08)),
+    url("assets/dirt-late-models-clay-track.jpg") !important;
+  background-position: center top !important;
+  background-repeat: no-repeat !important;
+  background-size: cover !important;
+  background-attachment: fixed !important;
+}
+
+/* Keep all major reading surfaces dark and opaque enough over the photograph. */
+.auth-shell,
+.app-shell,
+main,
+.page {
+  background: transparent !important;
+}
+
+.auth-card,
+.panel,
+.setup-card,
+.profile-card,
+.track-group,
+.empty,
+dialog,
+.morris-quick-card,
+.morris-quick-intro,
+[data-morris-details-tools],
+.mrt-recommendations {
+  color: var(--mrt-text) !important;
+  background: var(--mrt-panel) !important;
+  border-color: rgba(155, 92, 255, 0.72) !important;
+  box-shadow: var(--mrt-shadow);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.auth-hero,
+.topbar,
+.bottom-nav,
+.sticky-save {
+  background: linear-gradient(135deg, rgba(9, 6, 13, 0.98), rgba(50, 18, 77, 0.96)) !important;
+  border-color: rgba(255, 225, 74, 0.55) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+}
+
+.topbar {
+  border-bottom: 2px solid var(--mrt-orange) !important;
+}
+
+.bottom-nav {
+  border-top: 2px solid var(--mrt-yellow) !important;
+}
+
+h1,
+h2,
+h3,
+h4,
+strong,
+.section-title h3,
+.page-heading h2 {
+  color: var(--mrt-text);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+}
+
+.page-heading h2,
+.auth-hero h1,
+.track-group-heading h3 {
+  color: var(--mrt-yellow) !important;
+}
+
+.eyebrow,
+.section-title span,
+.pill,
+.tag,
+.metrics span {
+  color: var(--mrt-orange) !important;
+  font-weight: 800;
+}
+
+p,
+li,
+label,
+.muted,
+.fine-print,
+.account-email,
+.user-email,
+small {
+  color: var(--mrt-muted) !important;
+}
+
+label {
+  font-weight: 750;
+}
+
+input,
+select,
+textarea {
+  box-sizing: border-box;
+  color: #ffffff !important;
+  background: rgba(7, 5, 10, 0.97) !important;
+  border: 2px solid rgba(155, 92, 255, 0.82) !important;
+  border-radius: 9px !important;
+  caret-color: var(--mrt-yellow);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #c7b9cf !important;
+  opacity: 1;
+}
+
+input:focus,
+select:focus,
+textarea:focus,
+button:focus-visible,
+[role="button"]:focus-visible {
+  outline: 3px solid var(--mrt-yellow) !important;
+  outline-offset: 2px;
+  border-color: var(--mrt-orange) !important;
+}
+
+button,
+.file-button,
+[role="button"] {
+  font-weight: 850;
+}
+
+button.primary,
+.primary,
+#saveSetupBtn {
+  color: #160b03 !important;
+  background: linear-gradient(135deg, var(--mrt-yellow), var(--mrt-orange)) !important;
+  border-color: var(--mrt-yellow) !important;
+  text-shadow: none !important;
+}
+
+button.ghost,
+.ghost,
+.setup-card-actions button,
+.profile-actions button {
+  color: #ffffff !important;
+  background: linear-gradient(135deg, #6d28d9, var(--mrt-purple)) !important;
+  border-color: #b89aff !important;
+}
+
+button.danger,
+.danger {
+  color: #ffffff !important;
+  background: #a31524 !important;
+  border-color: #ff8b97 !important;
+}
+
+.nav-btn {
+  min-width: 0;
+  color: #f8efff !important;
+  background: rgba(13, 8, 18, 0.82) !important;
+  border: 1px solid rgba(155, 92, 255, 0.42) !important;
+}
+
+.nav-btn.active {
+  color: #160b03 !important;
+  background: linear-gradient(135deg, var(--mrt-yellow), var(--mrt-orange)) !important;
+  border-color: #ffffff !important;
+}
+
+.brand-mark,
+.mini-mark {
+  color: #160b03 !important;
+  background: linear-gradient(135deg, var(--mrt-yellow), var(--mrt-orange)) !important;
+  box-shadow: 0 0 0 3px rgba(155, 92, 255, 0.8), 0 7px 20px rgba(0, 0, 0, 0.45);
+}
+
+.accent-purple,
+.morris-quick-card {
+  border-color: var(--mrt-purple) !important;
+}
+
+.accent-orange,
+.race-notes-panel,
+.danger-panel {
+  border-color: var(--mrt-orange) !important;
+}
+
+.corner-box,
+.metrics > div,
+.library-tools,
+.notice,
+.check-list li {
+  color: var(--mrt-text) !important;
+  background: rgba(12, 8, 16, 0.9) !important;
+  border-color: rgba(255, 225, 74, 0.4) !important;
+}
+
+.toast {
+  color: #ffffff !important;
+  background: #22102f !important;
+  border: 2px solid var(--mrt-yellow) !important;
+  box-shadow: var(--mrt-shadow);
+}
+
+/* Recommended Changes feature */
+.mrt-recommendations {
+  margin: 18px 0 88px;
+  padding: clamp(16px, 3vw, 24px);
+  border: 2px solid var(--mrt-yellow) !important;
+  border-radius: 16px;
+}
+
+.mrt-recommendations__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.mrt-recommendations__head h3 {
+  margin: 2px 0 5px;
+  color: var(--mrt-yellow) !important;
+}
+
+.mrt-recommendations__badge {
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  color: #160b03;
+  background: var(--mrt-orange);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.07em;
+}
+
+.mrt-recommendations__controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.mrt-recommendations__controls button {
+  min-height: 44px;
+  padding: 10px 16px;
+  color: #160b03;
+  background: linear-gradient(135deg, var(--mrt-yellow), var(--mrt-orange));
+  border: 2px solid #fff2a8;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.mrt-recommendations__result {
+  margin-top: 16px;
+  padding: 15px;
+  color: var(--mrt-text);
+  background: rgba(5, 3, 8, 0.92);
+  border-left: 5px solid var(--mrt-purple);
+  border-radius: 10px;
+}
+
+.mrt-recommendations__result[hidden] {
+  display: none !important;
+}
+
+.mrt-recommendations__result h4 {
+  margin: 0 0 8px;
+  color: var(--mrt-yellow) !important;
+}
+
+.mrt-recommendations__result ul {
+  margin: 8px 0 0;
+  padding-left: 1.25rem;
+}
+
+.mrt-recommendations__result li + li {
+  margin-top: 7px;
+}
+
+.mrt-recommendations__note {
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 225, 74, 0.32);
+  font-size: 0.88rem;
+}
+
+@media (max-width: 700px) {
+  body {
+    background-attachment: scroll !important;
+    background-position: center top !important;
+  }
+
+  .mrt-recommendations__head,
+  .mrt-recommendations__controls {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .mrt-recommendations__badge {
+    justify-self: start;
+  }
+
+  .mrt-recommendations__controls button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
