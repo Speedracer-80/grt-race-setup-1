@@ -1,14 +1,350 @@
-/* My Race Tracker — Race Night Upgrades v2.0.0 */
-.race-night-dashboard{margin-bottom:16px;border:2px solid #ffd43b;background:linear-gradient(145deg,#20102d,#100b17)}
-.rn-dashboard-head,.rn-dashboard-actions,.rn-filter-row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.rn-dashboard-head h3{margin:2px 0}.rn-connection{padding:7px 10px;border-radius:999px;background:#163b2a;color:#8ff0b1;font-weight:800;font-size:.82rem}.rn-connection.is-offline{background:#4b2416;color:#ffbd78}
-.rn-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.rn-summary div{padding:10px;border:1px solid #5a4668;border-radius:10px;background:#120c19}.rn-summary span{display:block;color:#bdaec6;font-size:.72rem;text-transform:uppercase;letter-spacing:.08em}.rn-summary strong{display:block;margin-top:3px;color:#fff;overflow-wrap:anywhere}
-.rn-car-switcher{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0}.rn-car-card{overflow:hidden;border:2px solid #624878;border-radius:13px;background:#130d1b}.rn-car-card.active{border-color:#ffd43b;box-shadow:0 0 0 2px rgba(255,212,59,.15)}.rn-car-main{display:flex;width:100%;min-height:108px;padding:13px;border:0;background:transparent;color:#fff;text-align:left;flex-direction:column;align-items:flex-start;cursor:pointer}.rn-car-main span{color:#ff9a32;font-size:.78rem;font-weight:900}.rn-car-main strong{margin:3px 0;font-size:1.1rem}.rn-car-main small{color:#bdaec6;line-height:1.3}.rn-copy-last{width:100%;padding:9px;border:0;border-top:1px solid #513d60;background:#271834;color:#ffd43b;font-weight:800;cursor:pointer}.rn-copy-last:disabled{opacity:.45;cursor:not-allowed}.rn-dashboard-actions{justify-content:flex-start;margin-top:12px}
-.rn-session-copy{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.rn-session-copy button{min-height:42px;padding:9px 12px;border:1px solid #ffd43b;border-radius:9px;background:#251531;color:#fff;font-weight:800;cursor:pointer}
-.rn-tools-page{padding-bottom:110px}.rn-tool-panel{margin-bottom:16px}.rn-filter-row{justify-content:flex-start;margin:12px 0}.rn-filter-row label{min-width:min(100%,240px);flex:1}.rn-filter-row select,.rn-filter-row input{width:100%;margin-top:5px}
-.rn-card-list{display:grid;gap:10px}.rn-history-card{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:13px;border:1px solid #5c4668;border-radius:12px;background:#130d1b}.rn-history-card h4{margin:2px 0;color:#fff}.rn-history-card p{margin:3px 0;color:#cfc2d7}.rn-card-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.rn-card-actions button{min-width:44px;min-height:42px;padding:8px 10px;border:1px solid #76568a;border-radius:8px;background:#24162f;color:#fff;font-weight:800;cursor:pointer}.rn-card-actions button:first-child{color:#ffd43b;font-size:1.2rem}
-.rn-comparison-wrap{overflow:auto;max-height:560px;border:1px solid #4f3d5b;border-radius:10px}.rn-compare-table{width:100%;border-collapse:collapse;min-width:620px;background:#110b17}.rn-compare-table th,.rn-compare-table td{padding:9px 10px;border-bottom:1px solid #3e3047;text-align:left;vertical-align:top}.rn-compare-table thead th{position:sticky;top:0;z-index:1;background:#2a1738;color:#ffd43b}.rn-compare-table tbody th{color:#dccfe4}.rn-compare-table tr.different td{background:rgba(255,140,26,.09);color:#fff}.rn-compare-table tr.same{opacity:.67}
-.rn-troubleshooter-result{margin-top:12px;padding:13px;border:1px solid #6b4b80;border-radius:10px;background:#130d1b}.rn-troubleshooter-result h4{margin-top:0;color:#ffd43b}.rn-troubleshooter-result li{margin:8px 0;line-height:1.45}.rn-caution{padding:10px;border-left:4px solid #ff8c1a;background:#291b16;color:#ffe2bd}
-.bottom-nav{overflow-x:auto}.bottom-nav .nav-btn{min-width:64px}
-@media(max-width:700px){.rn-summary{grid-template-columns:1fr}.rn-history-card{align-items:flex-start;flex-direction:column}.rn-card-actions{width:100%;justify-content:flex-start}.rn-dashboard-actions>*{flex:1}.rn-car-switcher{grid-template-columns:repeat(2,minmax(0,1fr))}.rn-car-main{min-height:124px;padding:11px}}
-@media(max-width:430px){.rn-car-switcher{grid-template-columns:1fr}.rn-filter-row{display:grid;grid-template-columns:1fr;width:100%}.rn-filter-row label{min-width:0}.rn-dashboard-actions>*{width:100%;flex-basis:100%}}
+/* My Race Tracker — Race Night Upgrades v2.0.1
+ * Compact controls update. Keeps touch targets usable while reducing the
+ * oversized car-switch, dashboard, session-copy, history, and nav buttons.
+ */
+.race-night-dashboard {
+  margin-bottom: 16px;
+  border: 2px solid #ffd43b;
+  background: linear-gradient(145deg, #20102d, #100b17);
+}
+
+.rn-dashboard-head,
+.rn-dashboard-actions,
+.rn-filter-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.rn-dashboard-head h3 { margin: 2px 0; }
+
+.rn-connection {
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: #163b2a;
+  color: #8ff0b1;
+  font-weight: 800;
+  font-size: .78rem;
+}
+
+.rn-connection.is-offline {
+  background: #4b2416;
+  color: #ffbd78;
+}
+
+.rn-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.rn-summary div {
+  padding: 8px;
+  border: 1px solid #5a4668;
+  border-radius: 9px;
+  background: #120c19;
+}
+
+.rn-summary span {
+  display: block;
+  color: #bdaec6;
+  font-size: .7rem;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+
+.rn-summary strong {
+  display: block;
+  margin-top: 2px;
+  color: #fff;
+  font-size: .92rem;
+  overflow-wrap: anywhere;
+}
+
+.rn-car-switcher {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.rn-car-card {
+  overflow: hidden;
+  border: 2px solid #624878;
+  border-radius: 11px;
+  background: #130d1b;
+}
+
+.rn-car-card.active {
+  border-color: #ffd43b;
+  box-shadow: 0 0 0 2px rgba(255, 212, 59, .15);
+}
+
+.rn-car-main {
+  display: flex;
+  width: 100%;
+  min-height: 74px;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  text-align: left;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.rn-car-main span {
+  color: #ff9a32;
+  font-size: .7rem;
+  font-weight: 900;
+}
+
+.rn-car-main strong {
+  margin: 2px 0;
+  font-size: .96rem;
+  line-height: 1.15;
+}
+
+.rn-car-main small {
+  color: #bdaec6;
+  font-size: .72rem;
+  line-height: 1.25;
+}
+
+.rn-copy-last {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 8px;
+  border: 0;
+  border-top: 1px solid #513d60;
+  background: #271834;
+  color: #ffd43b;
+  font-size: .78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.rn-copy-last:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.rn-dashboard-actions {
+  justify-content: flex-start;
+  margin-top: 10px;
+}
+
+.rn-dashboard-actions > button,
+.rn-tool-panel > button.primary {
+  width: auto;
+  min-height: 36px;
+  padding: 7px 11px;
+  font-size: .86rem;
+  line-height: 1.15;
+  flex: 0 1 auto;
+}
+
+.rn-session-copy {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 9px;
+}
+
+.rn-session-copy button {
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid #ffd43b;
+  border-radius: 8px;
+  background: #251531;
+  color: #fff;
+  font-size: .82rem;
+  font-weight: 800;
+  line-height: 1.15;
+  cursor: pointer;
+}
+
+.rn-tools-page { padding-bottom: 96px; }
+.rn-tool-panel { margin-bottom: 16px; }
+
+.rn-filter-row {
+  justify-content: flex-start;
+  margin: 12px 0;
+}
+
+.rn-filter-row label {
+  min-width: min(100%, 240px);
+  flex: 1;
+}
+
+.rn-filter-row select,
+.rn-filter-row input {
+  width: 100%;
+  margin-top: 5px;
+}
+
+.rn-card-list {
+  display: grid;
+  gap: 10px;
+}
+
+.rn-history-card {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px;
+  border: 1px solid #5c4668;
+  border-radius: 12px;
+  background: #130d1b;
+}
+
+.rn-history-card h4 {
+  margin: 2px 0;
+  color: #fff;
+}
+
+.rn-history-card p {
+  margin: 3px 0;
+  color: #cfc2d7;
+}
+
+.rn-card-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.rn-card-actions button {
+  min-width: 38px;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 1px solid #76568a;
+  border-radius: 8px;
+  background: #24162f;
+  color: #fff;
+  font-size: .82rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.rn-card-actions button:first-child {
+  color: #ffd43b;
+  font-size: 1.05rem;
+}
+
+.rn-comparison-wrap {
+  overflow: auto;
+  max-height: 560px;
+  border: 1px solid #4f3d5b;
+  border-radius: 10px;
+}
+
+.rn-compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 620px;
+  background: #110b17;
+}
+
+.rn-compare-table th,
+.rn-compare-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid #3e3047;
+  text-align: left;
+  vertical-align: top;
+}
+
+.rn-compare-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #2a1738;
+  color: #ffd43b;
+}
+
+.rn-compare-table tbody th { color: #dccfe4; }
+.rn-compare-table tr.different td {
+  background: rgba(255, 140, 26, .09);
+  color: #fff;
+}
+.rn-compare-table tr.same { opacity: .67; }
+
+.rn-troubleshooter-result {
+  margin-top: 12px;
+  padding: 13px;
+  border: 1px solid #6b4b80;
+  border-radius: 10px;
+  background: #130d1b;
+}
+
+.rn-troubleshooter-result h4 {
+  margin-top: 0;
+  color: #ffd43b;
+}
+
+.rn-troubleshooter-result li {
+  margin: 8px 0;
+  line-height: 1.45;
+}
+
+.rn-caution {
+  padding: 10px;
+  border-left: 4px solid #ff8c1a;
+  background: #291b16;
+  color: #ffe2bd;
+}
+
+.bottom-nav { overflow-x: auto; }
+
+.bottom-nav .nav-btn {
+  min-width: 54px;
+  padding-left: 6px;
+  padding-right: 6px;
+  font-size: .72rem;
+}
+
+.bottom-nav .nav-btn span { font-size: 1.05rem; }
+
+@media (max-width: 700px) {
+  .rn-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rn-history-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .rn-card-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .rn-dashboard-actions > * { flex: 0 1 auto; }
+  .rn-car-switcher { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rn-car-main {
+    min-height: 74px;
+    padding: 8px;
+  }
+}
+
+@media (max-width: 430px) {
+  .rn-filter-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+  .rn-filter-row label { min-width: 0; }
+  .rn-dashboard-actions > * {
+    width: auto;
+    flex-basis: auto;
+  }
+  .rn-session-copy button { flex: 1 1 135px; }
+}
+
+@media (max-width: 340px) {
+  .rn-summary { grid-template-columns: 1fr; }
+  .rn-car-switcher { grid-template-columns: 1fr; }
+}

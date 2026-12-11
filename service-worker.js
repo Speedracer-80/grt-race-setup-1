@@ -1,5 +1,5 @@
-/* My Race Tracker service worker v2.0.0 — safe app-shell caching */
-const CACHE = "my-race-tracker-v2.0.0";
+/* My Race Tracker service worker v2.0.1 — safe app-shell caching */
+const CACHE = "my-race-tracker-v2.0.1";
 const APP_SHELL = [
   "./",
   "./index.html",
