@@ -1,239 +1,246 @@
-/* My Race Tracker — Compact Car Adjustment Guide v3.1.0 */
+/* My Race Tracker — Car-Specific Adjustment Guide v3.2.0 */
 .car-adjustment-guide {
-  --cag-purple: #7c3aed;
-  --cag-orange: #f97316;
-  --cag-yellow: #fde047;
-  --cag-ink: #120c1d;
-  margin: 12px 0 20px;
-  padding: 12px;
-  border: 2px solid var(--cag-purple);
-  border-radius: 14px;
-  background: rgba(18, 12, 29, .96);
-  color: #fff;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, .28);
+  --guide-purple: #7c3aed;
+  --guide-gold: #fbbf24;
+  --guide-orange: #f97316;
+  --guide-border: rgba(203, 174, 255, .28);
+  overflow: hidden;
 }
 
-.car-adjustment-guide .cag-head {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 9px;
-}
-
-.car-adjustment-guide .cag-head h3 {
-  margin: 0;
-  color: #fff;
-  font-size: clamp(1.05rem, 3vw, 1.35rem);
-}
-
-.car-adjustment-guide .cag-head .eyebrow {
-  margin: 0 0 2px;
-  color: var(--cag-yellow);
-  font-size: .68rem;
-  font-weight: 900;
-  letter-spacing: .11em;
-}
-
-.car-adjustment-guide .cag-switchers {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 7px;
-}
-
-.car-adjustment-guide .cag-switch-field {
+.car-guide-toolbar {
   display: grid;
-  gap: 2px;
-  min-width: 150px;
-  color: #fff;
-  font-size: .68rem;
-  font-weight: 800;
+  grid-template-columns: minmax(220px, 360px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: end;
+  margin-bottom: 18px;
+  padding: 14px;
+  border: 1px solid var(--guide-border);
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(124, 58, 237, .18), rgba(249, 115, 22, .09));
 }
 
-.car-adjustment-guide .cag-switch-field span {
-  padding-left: 2px;
-  color: #f7dfff;
+.car-guide-toolbar label,
+.car-guide-toolbar label span {
+  display: block;
 }
 
-.car-adjustment-guide .cag-switch-field select {
-  width: 100%;
-  min-height: 34px;
-  margin: 0;
-  padding: 5px 28px 5px 8px;
-  border: 1px solid #a78bfa;
-  border-radius: 8px;
-  background: #fff;
-  color: #1f1235;
-  font: inherit;
-  font-size: .78rem;
-  font-weight: 800;
-}
-
-.car-adjustment-guide .cag-table-wrap {
-  width: 100%;
-  overflow-x: auto;
-  border: 1px solid #9d83ca;
-  border-radius: 8px;
-  background: #fff;
-  overscroll-behavior-inline: contain;
-  -webkit-overflow-scrolling: touch;
-}
-
-.car-adjustment-guide .cag-table {
-  width: 100%;
-  min-width: 820px;
-  border-collapse: collapse;
-  table-layout: fixed;
-  color: #141018;
-  background: #fff;
-  font-size: .72rem;
-  line-height: 1.18;
-}
-
-.car-adjustment-guide .cag-table caption {
-  padding: 7px 8px;
-  border-bottom: 1px solid #4c1d95;
-  background: linear-gradient(90deg, #4c1d95, #7c3aed);
-  color: #fff;
+.car-guide-toolbar label span {
+  margin-bottom: 6px;
+  color: #f4ecff;
   font-size: .82rem;
-  font-weight: 900;
-  letter-spacing: .025em;
-  text-align: left;
-}
-
-.car-adjustment-guide .cag-table th,
-.car-adjustment-guide .cag-table td {
-  padding: 6px 7px;
-  border-right: 1px solid #c8bed6;
-  border-bottom: 1px solid #c8bed6;
-  vertical-align: middle;
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-
-.car-adjustment-guide .cag-table thead th {
-  background: #f97316;
-  color: #180b03;
-  font-size: .66rem;
-  font-weight: 950;
-  letter-spacing: .045em;
+  font-weight: 800;
+  letter-spacing: .06em;
   text-transform: uppercase;
 }
 
-.car-adjustment-guide .cag-table thead th:first-child,
-.car-adjustment-guide .cag-table tbody th {
-  width: 18%;
+.car-guide-toolbar select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 38px 10px 12px;
+  border: 1px solid #8b6ca8;
+  border-radius: 10px;
+  background: #110c17;
+  color: #fff;
+  font: inherit;
+  font-weight: 750;
 }
 
-.car-adjustment-guide .cag-table tbody th {
+.car-guide-toolbar p {
+  margin: 0 0 6px;
+  color: #d8cce3;
+}
+
+.car-guide-summary {
+  margin-bottom: 14px;
+}
+
+.car-guide-kicker {
+  margin: 0 0 4px;
+  color: var(--guide-gold);
+  font-size: .75rem;
+  font-weight: 900;
+  letter-spacing: .12em;
+}
+
+.car-guide-summary h3 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.25rem, 3vw, 1.7rem);
+}
+
+.car-guide-subtitle {
+  margin: 5px 0 12px;
+  color: #cfc1d9;
+}
+
+.car-guide-rule,
+.car-guide-method {
+  padding: 11px 13px;
+  border-left: 4px solid var(--guide-orange);
+  background: rgba(249, 115, 22, .09);
+  color: #f8f3fb;
+  line-height: 1.45;
+}
+
+.car-guide-method {
+  margin-top: 8px;
+  border-left-color: var(--guide-purple);
+  background: rgba(124, 58, 237, .10);
+}
+
+.car-guide-scale {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0 18px;
+}
+
+.car-guide-scale-card {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--guide-border);
+  border-radius: 11px;
+  background: #15101c;
+}
+
+.car-guide-scale-card strong {
+  color: var(--guide-gold);
+}
+
+.car-guide-scale-card span {
+  color: #eee5f4;
+  line-height: 1.4;
+}
+
+.car-guide-table-wrap {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--guide-border);
+  border-radius: 12px;
+  background: #0e0a13;
+  -webkit-overflow-scrolling: touch;
+}
+
+.car-guide-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: #f8f4fa;
+}
+
+.car-guide-table th,
+.car-guide-table td {
+  padding: 13px 14px;
+  border-right: 1px solid var(--guide-border);
+  border-bottom: 1px solid var(--guide-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.car-guide-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #3b1556;
+  color: #fff;
+  font-size: .82rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.car-guide-table thead th:first-child,
+.car-guide-table tbody th {
   position: sticky;
   left: 0;
-  z-index: 1;
-  background: #ede9fe;
-  color: #35145f;
-  font-weight: 950;
+  width: 185px;
+  min-width: 185px;
 }
 
-.car-adjustment-guide .cag-table tbody tr:nth-child(even) td {
-  background: #fff7ed;
+.car-guide-table thead th:first-child {
+  z-index: 4;
 }
 
-.car-adjustment-guide .cag-table tbody tr:hover td,
-.car-adjustment-guide .cag-table tbody tr:hover th {
-  background: #fef08a;
+.car-guide-table tbody th {
+  z-index: 2;
+  background: #25122f;
+  color: #ffd86b;
+  font-weight: 850;
 }
 
-.car-adjustment-guide .cag-table tr > :last-child {
-  border-right: 0;
+.car-guide-table tbody tr:nth-child(even) td {
+  background: rgba(124, 58, 237, .055);
 }
 
-.car-adjustment-guide .cag-table tbody tr:last-child > * {
+.car-guide-table tr:last-child th,
+.car-guide-table tr:last-child td {
   border-bottom: 0;
 }
 
-.car-adjustment-guide .cag-chassis-note,
-.car-adjustment-guide .cag-rule-note {
-  margin: 7px 1px 0;
-  color: #fff;
-  font-size: .68rem;
-  line-height: 1.32;
+.car-guide-table th:last-child,
+.car-guide-table td:last-child {
+  border-right: 0;
 }
 
-.car-adjustment-guide .cag-chassis-note {
-  color: #fde68a;
-  font-weight: 800;
+.car-guide-table ol {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding-left: 1.45rem;
 }
 
-.car-adjustment-guide .cag-rule-note {
-  color: #ddd6fe;
+.car-guide-table li {
+  padding-left: 3px;
+  line-height: 1.42;
 }
 
-@media (max-width: 700px) {
+.car-guide-table li::marker {
+  color: var(--guide-orange);
+  font-weight: 900;
+}
+
+.car-guide-footnote {
+  margin: 13px 2px 0;
+  color: #cbbfd3;
+  font-size: .88rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 760px) {
   .car-adjustment-guide {
-    margin-inline: 0;
-    padding: 9px;
-    border-radius: 11px;
+    padding: 12px;
   }
 
-  .car-adjustment-guide .cag-head {
-    display: grid;
+  .car-guide-toolbar {
+    grid-template-columns: 1fr;
     align-items: stretch;
   }
 
-  .car-adjustment-guide .cag-switchers {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    justify-content: stretch;
-  }
-
-  .car-adjustment-guide .cag-switch-field {
-    min-width: 0;
-  }
-
-  .car-adjustment-guide .cag-table {
-    min-width: 760px;
-    font-size: .69rem;
-  }
-
-  .car-adjustment-guide .cag-table th,
-  .car-adjustment-guide .cag-table td {
-    padding: 5px 6px;
-  }
-}
-
-@media (max-width: 420px) {
-  .car-adjustment-guide .cag-switchers {
+  .car-guide-scale {
     grid-template-columns: 1fr;
   }
+
+  .car-guide-table {
+    min-width: 680px;
+  }
+
+  .car-guide-table thead th:first-child,
+  .car-guide-table tbody th {
+    width: 148px;
+    min-width: 148px;
+  }
+
+  .car-guide-table th,
+  .car-guide-table td {
+    padding: 11px 12px;
+  }
 }
 
-@media print {
-  .car-adjustment-guide {
-    padding: 0;
-    border: 0;
-    box-shadow: none;
-    background: #fff;
-    color: #000;
-  }
-
-  .car-adjustment-guide .cag-head .eyebrow,
-  .car-adjustment-guide .cag-switchers,
-  .car-adjustment-guide .cag-chassis-note,
-  .car-adjustment-guide .cag-rule-note {
-    display: none;
-  }
-
-  .car-adjustment-guide .cag-head h3 {
-    color: #000;
-  }
-
-  .car-adjustment-guide .cag-table-wrap {
-    overflow: visible;
-  }
-
-  .car-adjustment-guide .cag-table {
-    min-width: 0;
-    font-size: 8pt;
+@media (prefers-reduced-motion: reduce) {
+  .car-guide-table-wrap {
+    scroll-behavior: auto;
   }
 }
